@@ -5,7 +5,7 @@ import { norm } from "./tipos";
 export type ItemImport = {
   cod: string; nome: string; email?: string; fone?: string; endereco?: string; bairro?: string;
   municipio?: string; cep?: string; sexo?: string; idade?: number | null; estado_civil?: string;
-  categoria?: string; status?: string; cancelada?: boolean; data_inscricao?: string | null;
+  categoria?: string; categoria_original?: string; cupom?: string; status?: string; cancelada?: boolean; data_inscricao?: string | null;
   tem_necessidade?: boolean; necessidade?: string; contatos?: string[];
   batizado?: boolean | null; igreja?: string; em_celula?: boolean | null; celula?: string;
   lider_celula?: string; discipulado?: string; rede?: string;
@@ -73,7 +73,7 @@ export function converter(todas: unknown[][]): ResultadoLeitura {
     nome: indice(cab, "nome completo", "nome"), email: indice(cab, "email", "e mail"), cod: indice(cab, "codigo da inscricao", "codigo inscricao", "cod inscricao", "codigo"),
     status: indice(cab, "status"), canc: indice(cab, "cancelada"),
     data: indice(cab, "data da inscri", "data de inscri", "data inscri", "inscrito em", "data do cadastro", "data de cadastro", "data da compra", "data do pedido", "criado em"),
-    cat: indice(cab, "categoria"), rede: indice(cab, "qual a rede", "qual e a rede", "rede"),
+    cat: indice(cab, "categoria"), cupom: indice(cab, "cupom", "codigo do cupom", "codigo promocional"), rede: indice(cab, "qual a rede", "qual e a rede", "rede"),
     cel: indice(cab, "voce participa de celula"), sexo: indice(cab, "sexo"), bairro: indice(cab, "bairro"),
     bat: indice(cab, "voce ja e batizado", "voce e batizado", "batizado"), mun: indice(cab, "municipio", "cidade"),
     end: indice(cab, "endereco"), saude: indice(cab, "voce tem alguma necessidade"), civil: indice(cab, "estado civil"),
@@ -104,7 +104,8 @@ export function converter(todas: unknown[][]): ResultadoLeitura {
     if (tem(c.sexo)) it.sexo = padroniza(g(l, c.sexo));
     if (tem(c.idade)) { const n = parseInt(g(l, c.idade).replace(/\D/g, ""), 10); it.idade = isFinite(n) ? n : null; }
     if (tem(c.civil)) it.estado_civil = g(l, c.civil);
-    if (tem(c.cat)) it.categoria = tipoInscricao(g(l, c.cat));
+    if (tem(c.cat)) { it.categoria = tipoInscricao(g(l, c.cat)); it.categoria_original = g(l, c.cat); }
+    if (tem(c.cupom)) it.cupom = g(l, c.cupom);
     if (tem(c.status)) it.status = g(l, c.status);
     if (tem(c.canc)) it.cancelada = simNao(g(l, c.canc)) === true;
     if (tem(c.data)) it.data_inscricao = lerData(l[c.data]);

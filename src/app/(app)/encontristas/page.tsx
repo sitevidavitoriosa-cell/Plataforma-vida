@@ -15,7 +15,7 @@ type Espiritual = { batizado: boolean | null; igreja: string | null; em_celula: 
 type Enc = {
   id: string; edicao_id: string; cod: string; nome: string; email: string | null; fone: string | null; endereco: string | null;
   bairro: string | null; municipio: string | null; cep: string | null; sexo: string | null; idade: number | null;
-  estado_civil: string | null; categoria: string | null; status: string | null; cancelada: boolean;
+  estado_civil: string | null; categoria: string | null; categoria_original?: string | null; cupom?: string | null; status: string | null; cancelada: boolean;
   encontrista_saude: Saude | Saude[] | null; encontrista_espiritual: Espiritual | Espiritual[] | null;
 };
 const um = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? v[0] ?? null : v ?? null);
@@ -95,7 +95,7 @@ export default function Encontristas() {
       </Cartao>
 
       {ficha && <Ficha e={ficha} verSaude={verSaude} verEsp={verEsp} onFechar={() => setFicha(null)} onSalvo={lista.recarregar} />}
-      {importando && edicaoId && <Importar edicaoId={edicaoId} edicaoNome={ed?.nome ?? ""} onFechar={() => setImportando(false)} onFeito={lista.recarregar} />}
+      {importando && edicaoId && <Importar edicaoId={edicaoId} edicaoNome={ed?.nome ?? ""} existentes={(lista.dados ?? []).filter((e) => e.edicao_id === edicaoId)} onFechar={() => setImportando(false)} onFeito={lista.recarregar} />}
     </div>
   );
 }
@@ -127,6 +127,8 @@ function Ficha({ e, verSaude, verEsp, onFechar, onSalvo }: { e: Enc; verSaude: b
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-1.5">
           {e.categoria && <Selo tom="ok">{tipoInscricao(e.categoria)}</Selo>}
+          {e.categoria_original && tipoInscricao(e.categoria_original) !== e.categoria_original.trim() && <Selo tom="aviso">{e.categoria_original.trim()}</Selo>}
+          {e.cupom && <Selo tom="aviso">Cupom {e.cupom}</Selo>}
           {e.status && e.status !== "Ok" && <Selo tom="aviso">{e.status}</Selo>}
           <span className="text-xs text-suave">Inscrição {e.cod}</span>
         </div>
@@ -168,7 +170,7 @@ function Ficha({ e, verSaude, verEsp, onFechar, onSalvo }: { e: Enc; verSaude: b
   );
 }
 
-function Importar({ edicaoId, edicaoNome, onFechar, onFeito }: { edicaoId: string; edicaoNome: string; onFechar: () => void; onFeito: () => void }) {
+function Importar({ edicaoId, edicaoNome, existentes, onFechar, onFeito }: { edicaoId: string; edicaoNome: string; existentes: Enc[]; onFechar: () => void; onFeito: () => void }) {
   const aviso = useAviso();
   const [itens, setItens] = useState<ItemImport[] | null>(null);
   const [info, setInfo] = useState("");
@@ -200,6 +202,21 @@ function Importar({ edicaoId, edicaoNome, onFechar, onFeito }: { edicaoId: strin
   }
 
   const cont = (f: (i: ItemImport) => boolean) => itens?.filter(f).length ?? 0;
+  // prévia: compara a planilha com o que já está cadastrado (pelo código da inscrição)
+  const dif = useMemo(() => {
+    if (!itens) return null;
+    const porCod = new Map(existentes.map((e) => [e.cod, e]));
+    const noArquivo = new Set(itens.map((i) => i.cod));
+    const novos = itens.filter((i) => !porCod.has(i.cod));
+    const jaTinha = itens.filter((i) => porCod.has(i.cod));
+    const mudou = jaTinha.filter((i) => {
+      const e = porCod.get(i.cod)!;
+      return (i.nome && i.nome !== e.nome) || (i.categoria != null && tipoInscricao(i.categoria) !== tipoInscricao(e.categoria)) || (i.cancelada != null && i.cancelada !== e.cancelada);
+    });
+    const novasCanc = jaTinha.filter((i) => i.cancelada === true && !porCod.get(i.cod)!.cancelada);
+    const ausentes = existentes.filter((e) => !e.cancelada && !noArquivo.has(e.cod));
+    return { novos, jaTinha, mudou, novasCanc, ausentes };
+  }, [itens, existentes]);
   return (
     <Janela titulo={`Importar para ${edicaoNome}`} onFechar={onFechar}>
       <div className="flex flex-col gap-3">
@@ -216,7 +233,18 @@ function Importar({ edicaoId, edicaoNome, onFechar, onFeito }: { edicaoId: strin
             </div>
           </Cartao>
         )}
-        <Botao bloco onClick={enviar} disabled={!itens || !itens.length || enviando}>{enviando ? "Importando…" : "Importar"}</Botao>
+        {dif && (
+          <Cartao className="p-4 text-[15px]">
+            <b>O que vai acontecer ao importar</b>
+            <ul className="m-0 mt-1 list-disc pl-5 text-suave">
+              <li><b className="text-texto">{dif.novos.length}</b> inscrições novas</li>
+              <li><b className="text-texto">{dif.jaTinha.length}</b> já cadastradas, que serão atualizadas{dif.mudou.length ? ` (${dif.mudou.length} com mudança de nome, tipo ou cancelamento)` : ""}</li>
+              {dif.novasCanc.length > 0 && <li><b className="text-alerta">{dif.novasCanc.length}</b> passam a canceladas: {dif.novasCanc.slice(0, 5).map((i) => i.nome).join(", ")}{dif.novasCanc.length > 5 ? "…" : ""}</li>}
+              {dif.ausentes.length > 0 && <li><b className="text-aviso">{dif.ausentes.length}</b> cadastradas que não estão na planilha (continuam como estão, nada é apagado): {dif.ausentes.slice(0, 5).map((e) => e.nome).join(", ")}{dif.ausentes.length > 5 ? "…" : ""}</li>}
+            </ul>
+          </Cartao>
+        )}
+        <Botao bloco onClick={enviar} disabled={!itens || !itens.length || enviando}>{enviando ? "Importando…" : dif ? `Importar ${itens!.length} inscrições` : "Importar"}</Botao>
       </div>
     </Janela>
   );
