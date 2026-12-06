@@ -129,6 +129,9 @@ export function Protegido({ children }: { children: React.ReactNode }) {
   const naBarra = ordenados.length > 5 ? ordenados.slice(0, 4) : ordenados;
   const noMais = [...ordenados.slice(naBarra.length), ...itens.filter((i) => i.modulo === "pessoas")];
   const maisAtivo = noMais.some((i) => ativo(i.href));
+  // Endereço digitado à mão: quem não tem a área não vê a tela (os dados já são barrados pelo banco; aqui some também a interface).
+  const areaDaRota = ITENS.find((i) => i.modulo !== "inicio" && (path === i.href || path.startsWith(i.href + "/")));
+  const semAcessoNaRota = !!areaDaRota && areaDaRota.modulo !== "estoque" && !podeVer(acesso, areaDaRota.modulo);
   const unico = entradas.length === 1 ? entradas[0] : null; // só uma área (ex.: servo da Saúde): vai direto, com o nome dela
 
   return (
@@ -170,7 +173,7 @@ export function Protegido({ children }: { children: React.ReactNode }) {
       </header>
 
       <main className={`w-full print:max-w-none px-4 pb-32 md:pb-12 ${path === "/organizacional" ? "md:px-6 lg:px-8" : "mx-auto max-w-5xl md:px-8"}`}>{ed?.status === "fechada" && !["/edicoes", "/pessoas", "/organizacional"].includes(path) && <div className="mt-3 rounded-2xl bg-fundo px-4 py-3 text-sm font-bold text-suave print:hidden">Edição fechada: os dados ficam só para consulta. Para mexer de novo, reabra em Edições.</div>}
-        {todas && !(PAGINAS_TODAS.includes(path) && (["admin", "estoque"].includes(acesso?.perfil ?? "") || TODAS_FINANCEIRO.includes(path))) ? <EscolhaEdicao /> : children}</main>
+        {todas && !(PAGINAS_TODAS.includes(path) && (["admin", "estoque"].includes(acesso?.perfil ?? "") || TODAS_FINANCEIRO.includes(path))) ? <EscolhaEdicao /> : semAcessoNaRota ? <div className="flex flex-col gap-2 pt-8"><h1 className="m-0 text-2xl font-extrabold">Sem acesso a esta área</h1><p className="m-0 text-suave">O seu perfil não inclui {areaDaRota!.rotulo}. Se precisar, peça a um administrador.</p></div> : children}</main>
 
       {/* menu de baixo, fixo (celular) */}
       <nav className="fixed inset-x-0 bottom-0 z-40 print:hidden flex border-t border-borda bg-white px-1.5 pt-1.5 md:hidden" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 6px)" }}>
