@@ -1,4 +1,5 @@
 import { temaDe, descricaoEd } from "./cores";
+import { tipoInscricao } from "@/lib/importar";
 import type { Edicao } from "./tipos";
 
 export type LinhaSaude = { id: string; nome: string; idade: number | null; categoria: string | null; necessidade: string | null; contatos: string[] | null; observacao: string | null; quarto: string | null };
@@ -57,7 +58,7 @@ export async function pdfSaude(ed: Edicao, linhas: LinhaSaude[]): Promise<Blob> 
     d.setTextColor(0, 0, 0);
     d.setFont("helvetica", "bold"); d.setFontSize(10.5); d.text(nome, cols[0].x, y + 5);
     d.setFont("helvetica", "normal"); d.setFontSize(8.5); d.setTextColor(90, 90, 90);
-    d.text([l.idade ? `${l.idade} anos` : "", l.categoria && l.categoria.trim() !== "Encontrista" ? l.categoria.trim() : ""].filter(Boolean).join(" · "), cols[0].x, y + 5 + nome.length * 4.4);
+    d.text([l.idade ? `${l.idade} anos` : "", l.categoria && tipoInscricao(l.categoria) !== "Encontrista" ? tipoInscricao(l.categoria) : ""].filter(Boolean).join(" · "), cols[0].x, y + 5 + nome.length * 4.4);
     // quarto em destaque
     d.setTextColor(0, 0, 0);
     if (l.quarto) {

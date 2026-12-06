@@ -1,4 +1,5 @@
 "use client";
+import { tipoInscricao } from "@/lib/importar";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { msgErro } from "@/lib/dados";
@@ -156,7 +157,7 @@ function Crachas() {
   const mudar = (p: Partial<Cfg>) => setCfgs((s) => ({ ...s, [tipo]: { ...s[tipo], ...p } }));
 
   const lista = useMemo(() => (nomes ?? []).filter((n) => {
-    const encontrista = (n.categoria ?? "").trim() === "Encontrista" || !n.categoria;
+    const encontrista = tipoInscricao(n.categoria) === "Encontrista";
     return tipo === "servo" ? !encontrista : encontrista;
   }), [nomes, tipo]);
   const comFoto = lista.filter((n) => fotos[n.id]).length;
@@ -410,9 +411,9 @@ function Quartos() {
   }, [ed]);
   useEffect(() => { setQuartos(null); carregar(); }, [carregar]);
 
-  const enc = useMemo(() => (nomes ?? []).filter((n) => (n.categoria ?? "").trim() === "Encontrista" || !n.categoria), [nomes]);
+  const enc = useMemo(() => (nomes ?? []).filter((n) => tipoInscricao(n.categoria) === "Encontrista"), [nomes]);
   const mapa = useMemo(() => new Map(enc.map((n) => [n.id, n])), [enc]);
-  const servos = useMemo(() => (nomes ?? []).filter((n) => !((n.categoria ?? "").trim() === "Encontrista" || !n.categoria)), [nomes]);
+  const servos = useMemo(() => (nomes ?? []).filter((n) => tipoInscricao(n.categoria) !== "Encontrista"), [nomes]);
   const anjosUsados = useMemo(() => new Set(anjosLig.map((a) => a.encontrista_id)), [anjosLig]);
   const nomeServo = (id: string | null) => servos.find((x) => x.id === id)?.nome ?? "";
   const anjosDe = (qid: string) => anjosLig.filter((a) => a.quarto_id === qid).map((a) => nomeServo(a.encontrista_id)).filter(Boolean);

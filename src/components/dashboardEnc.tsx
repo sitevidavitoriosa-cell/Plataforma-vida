@@ -1,4 +1,5 @@
 "use client";
+import { tipoInscricao } from "@/lib/importar";
 import { useState } from "react";
 import { fmtN } from "@/lib/tipos";
 import { corDaRede } from "@/components/graficos";
@@ -12,7 +13,7 @@ const um = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? 
 export function DashboardEncontristas({ base }: { base: EncDash[] }) {
   const [grupo, setGrupo] = useState<string | null>(null);
   const [rede, setRede] = useState<string | null>(null);
-  const encs = base.filter((e) => (e.categoria ?? "").trim() === "Encontrista");
+  const encs = base.filter((e) => tipoInscricao(e.categoria) === "Encontrista");
   const equipe = base.length - encs.length;
   const saude = base.filter((e) => um(e.encontrista_saude)?.tem_necessidade).length;
   const esp = (e: EncDash) => um(e.encontrista_espiritual);

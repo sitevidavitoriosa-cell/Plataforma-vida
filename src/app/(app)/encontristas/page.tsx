@@ -4,7 +4,7 @@ import { supabase } from "@/lib/supabase";
 import { msgErro, useLista } from "@/lib/dados";
 import { norm, type Edicao } from "@/lib/tipos";
 import { podeEditarFicha, podeVerFicha } from "@/lib/perm";
-import { lerArquivo, type ItemImport } from "@/lib/importar";
+import { lerArquivo, tipoInscricao, type ItemImport } from "@/lib/importar";
 import { ContatoLinha } from "@/components/contato";
 import { DashboardEncontristas } from "@/components/dashboardEnc";
 import { useAuth, useAviso, useEdicao } from "@/components/provedores";
@@ -37,11 +37,11 @@ export default function Encontristas() {
   const edicaoId = ed?.id ?? "";
 
   const base = useMemo(() => (lista.dados ?? []).filter((e) => e.edicao_id === edicaoId && !e.cancelada), [lista.dados, edicaoId]);
-  const cats = useMemo(() => Array.from(new Set(base.map((e) => (e.categoria ?? "").trim()).filter(Boolean))).sort(), [base]);
+  const cats = useMemo(() => Array.from(new Set(base.map((e) => tipoInscricao(e.categoria)))).sort(), [base]);
   const redes = useMemo(() => Array.from(new Set(base.map((e) => um(e.encontrista_espiritual)?.rede ?? "").filter(Boolean))).sort(), [base]);
 
   const vis = base.filter((e) => {
-    if (cat && (e.categoria ?? "").trim() !== cat) return false;
+    if (cat && tipoInscricao(e.categoria) !== cat) return false;
     if (q && !norm(e.nome + " " + (e.cod ?? "")).includes(norm(q))) return false;
     if (soSaude && !um(e.encontrista_saude)?.tem_necessidade) return false;
     const esp = um(e.encontrista_espiritual);
@@ -52,7 +52,7 @@ export default function Encontristas() {
   });
 
   if (!lista.dados) return <Carregando />;
-  const nNec = base.filter((e) => (!cat || (e.categoria ?? "").trim() === cat) && um(e.encontrista_saude)?.tem_necessidade).length;
+  const nNec = base.filter((e) => (!cat || tipoInscricao(e.categoria) === cat) && um(e.encontrista_saude)?.tem_necessidade).length;
 
   return (
     <div>
@@ -86,7 +86,7 @@ export default function Encontristas() {
             <button key={e.id} type="button" onClick={() => setFicha(e)} className="flex min-h-16 w-full items-center gap-3 border-b border-borda px-4 py-2.5 text-left last:border-b-0">
               <div className="min-w-0 flex-1">
                 <b className="block truncate text-[15px]">{e.nome}</b>
-                <span className="text-xs text-suave">{[e.categoria?.trim(), e.idade ? e.idade + " anos" : "", e.bairro].filter(Boolean).join(" · ")}</span>
+                <span className="text-xs text-suave">{[tipoInscricao(e.categoria), e.idade ? e.idade + " anos" : "", e.bairro].filter(Boolean).join(" · ")}</span>
               </div>
               {verSaude && s?.tem_necessidade && <Selo tom="alerta">Saúde</Selo>}
             </button>
@@ -126,7 +126,7 @@ function Ficha({ e, verSaude, verEsp, onFechar, onSalvo }: { e: Enc; verSaude: b
     <Janela titulo={e.nome} onFechar={onFechar}>
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap gap-1.5">
-          {e.categoria && <Selo tom="ok">{e.categoria.trim()}</Selo>}
+          {e.categoria && <Selo tom="ok">{tipoInscricao(e.categoria)}</Selo>}
           {e.status && e.status !== "Ok" && <Selo tom="aviso">{e.status}</Selo>}
           <span className="text-xs text-suave">Inscrição {e.cod}</span>
         </div>
@@ -211,7 +211,7 @@ function Importar({ edicaoId, edicaoNome, onFechar, onFeito }: { edicaoId: strin
           <Cartao className="p-4 text-[15px]">
             <b>{itens.length} inscrições encontradas</b>
             <div className="mt-1 text-suave">
-              {cont((i) => !i.categoria || i.categoria === "Encontrista")} encontristas · {cont((i) => !!i.cancelada)} canceladas<br />
+              {cont((i) => tipoInscricao(i.categoria) === "Encontrista" && !i.cancelada)} encontristas · {cont((i) => tipoInscricao(i.categoria) === "Equipe" && !i.cancelada)} equipe (servos) · {cont((i) => !!i.cancelada)} canceladas<br />
               {cont((i) => !!i.tem_necessidade)} com necessidade de saúde · {cont((i) => i.batizado === true)} batizados
             </div>
           </Cartao>

@@ -11,6 +11,9 @@ export type ItemImport = {
   lider_celula?: string; discipulado?: string; rede?: string;
 };
 
+/** Só há dois tipos de pessoa: Equipe (servos) e Encontrista. Categorias como "Desconto Pipoca" (cupom) são encontristas; "Equipe " (com espaço) é equipe. */
+export const tipoInscricao = (cat: string | null | undefined): "Equipe" | "Encontrista" => (/equipe|servo/.test(norm(cat ?? "")) ? "Equipe" : "Encontrista");
+
 // `faltando`: colunas que não vieram na planilha (não bloqueia; o que não veio não é alterado no cadastro).
 export type ResultadoLeitura = { itens: ItemImport[]; ignoradas: number; semSaude: boolean; faltando: string[]; semCodigo: boolean };
 
@@ -35,9 +38,10 @@ const simNao = (s: string): boolean | null => {
   if (n === "nao" || n.startsWith("nao")) return false;
   return null;
 };
-const MUNICIPIOS: Record<string, string> = { "nova iguacu": "Nova Iguaçu", rj: "Rio de Janeiro", "rio de janeiro": "Rio de Janeiro", mesquita: "Mesquita", nilopolis: "Nilópolis" };
+const MUNICIPIOS: Record<string, string> = { ni: "Nova Iguaçu", nova: "Nova Iguaçu", "nava iguacu": "Nova Iguaçu", "nova iguac": "Nova Iguaçu", "nova iguacu": "Nova Iguaçu", "rio janeiro": "Rio de Janeiro", rj: "Rio de Janeiro", "rio de janeiro": "Rio de Janeiro", mesquita: "Mesquita", nilopolis: "Nilópolis" };
 const padroniza = (m: string) => {
   const s = txt(m);
+  if (/^[x.\-\s]*$/i.test(s)) return "";
   if (MUNICIPIOS[norm(s)]) return MUNICIPIOS[norm(s)];
   return s ? s.toLowerCase().replace(/(^|\s)(\S)/g, (_x, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos)\b/g, (x) => x.toLowerCase()) : "";
 };
@@ -100,7 +104,7 @@ export function converter(todas: unknown[][]): ResultadoLeitura {
     if (tem(c.sexo)) it.sexo = padroniza(g(l, c.sexo));
     if (tem(c.idade)) { const n = parseInt(g(l, c.idade).replace(/\D/g, ""), 10); it.idade = isFinite(n) ? n : null; }
     if (tem(c.civil)) it.estado_civil = g(l, c.civil);
-    if (tem(c.cat)) it.categoria = g(l, c.cat);
+    if (tem(c.cat)) it.categoria = tipoInscricao(g(l, c.cat));
     if (tem(c.status)) it.status = g(l, c.status);
     if (tem(c.canc)) it.cancelada = simNao(g(l, c.canc)) === true;
     if (tem(c.data)) it.data_inscricao = lerData(l[c.data]);

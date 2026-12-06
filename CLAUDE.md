@@ -42,6 +42,7 @@ O site antigo (arquivo único, Firebase) está em `legado/index.html` e serve s�
 - Importação da planilha (.xlsx/.csv) em `/encontristas`, pela função `importar_encontristas` (chave: código da inscrição; reimportar atualiza). Só admin importa e vê.
 - Tabelas `encontristas`, `encontrista_saude`, `encontrista_espiritual`: RLS só admin. Outros perfis acessam por funções (saúde, nomes).
 - Não guardar CPF nem dados de pagamento da planilha.
+- **Só dois tipos de pessoa** (`tipoInscricao` em `src/lib/importar.ts`): **Equipe** (categoria que contém "equipe"/"servo", mesmo com espaço sobrando) e **Encontrista** (todo o resto, ex.: "Desconto Pipoca" é encontrista com cupom). A importação grava só esses dois valores em `encontristas.categoria`; o site também usa `tipoInscricao` ao filtrar. Municípios com erro de digitação (Ni, Nava Iguaçu…) são padronizados.
 
 ## Relatório geral (`/relatorio`, cartão no Painel)
 - Materiais por setor, pessoas e decisões da edição escolhida; em "Todas as edições" vira o relatório anual (`src/components/relatorioAnual.tsx`, só admin; `/relatorio-anual` apenas redireciona). Saídas: imprimir/PDF, Excel (`xlsx`) e apresentação PowerPoint (`pptxgenjs`, tema da edição). Pessoas só para quem vê a ficha.

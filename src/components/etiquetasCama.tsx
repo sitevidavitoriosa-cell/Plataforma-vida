@@ -1,4 +1,5 @@
 "use client";
+import { tipoInscricao } from "@/lib/importar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { msgErro } from "@/lib/dados";
@@ -48,7 +49,7 @@ export function EtiquetasCama() {
       const m = new Map<string, string[]>();
       if (ids.length) {
         const [oc, nm] = await Promise.all([supabase.from("quarto_ocupantes").select("encontrista_id,quarto_id").in("quarto_id", ids), supabase.rpc("nomes_edicao", { p_edicao: ed.id })]);
-        const todos = ((nm.data as Nome[]) ?? []).filter((n) => (n.categoria ?? "").trim() === "Encontrista" || !n.categoria);
+        const todos = ((nm.data as Nome[]) ?? []).filter((n) => tipoInscricao(n.categoria) === "Encontrista");
         const nomes = new Map(todos.map((n) => [n.id, n.nome]));
         const alocados = new Set(((oc.data as { encontrista_id: string }[]) ?? []).map((o) => o.encontrista_id));
         if (vivo) setSemQuarto(todos.filter((n) => !alocados.has(n.id)).map((n) => n.nome));

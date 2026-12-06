@@ -1,4 +1,5 @@
 "use client";
+import { tipoInscricao } from "@/lib/importar";
 import { useMemo, useState } from "react";
 import { useLista } from "@/lib/dados";
 import { dmy, fmtN, type Edicao } from "@/lib/tipos";
@@ -35,7 +36,7 @@ export function RelatorioAnual() {
   const eds = edicoes.dados.filter((e) => anoDe(e) === ano);
   const ids = new Set(eds.map((e) => e.id));
   const doAno = encs.dados.filter((e) => ids.has(e.edicao_id) && !e.cancelada);
-  const principais = doAno.filter((e) => (e.categoria ?? "").trim() === "Encontrista");
+  const principais = doAno.filter((e) => tipoInscricao(e.categoria) === "Encontrista");
   const equipe = doAno.length - principais.length;
   const nDec = decs.dados.filter((d) => ids.has(d.edicao_id)).length;
   const bat = principais.filter((e) => um(e.encontrista_espiritual)?.batizado === true).length;

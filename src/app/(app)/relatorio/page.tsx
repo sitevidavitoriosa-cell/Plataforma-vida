@@ -1,4 +1,5 @@
 "use client";
+import { tipoInscricao } from "@/lib/importar";
 import { useMemo, useState } from "react";
 import { useLista } from "@/lib/dados";
 import { dmy, fmtN, type Envio, type Item } from "@/lib/tipos";
@@ -56,7 +57,7 @@ function RelatorioEdicao() {
   if (!ed) return <Vazio>Crie uma edição primeiro.</Vazio>;
   if (!dados) return <Carregando />;
   const { linhas, setores, emFalta, pessoas, ativos, dec, nomePor } = dados;
-  const principais = ativos.filter((e) => (e.categoria ?? "").trim() === "Encontrista");
+  const principais = ativos.filter((e) => tipoInscricao(e.categoria) === "Encontrista");
   const equipe = ativos.length - principais.length;
   const batizados = principais.filter((e) => um(e.encontrista_espiritual)?.batizado === true).length;
   const saude = ativos.filter((e) => um(e.encontrista_saude)?.tem_necessidade).length;
