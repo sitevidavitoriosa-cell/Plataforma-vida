@@ -5,6 +5,7 @@ import { entradasSetores } from "@/lib/setores";
 import { useAuth } from "@/components/provedores";
 import { Saude } from "@/components/saude";
 import { Secretaria } from "@/components/secretaria";
+import { Checkin } from "@/components/checkin";
 import { Titulo, Vazio } from "@/components/ui";
 
 export default function Setores() {
@@ -24,6 +25,7 @@ function Conteudo() {
       <Titulo>{atual.nome}</Titulo>
       {atual.id === "saude" && <Saude />}
       {atual.id === "secretaria" && <Secretaria />}
+      {atual.id === "checkin" && <Checkin />}
     </div>
   );
 }

@@ -29,6 +29,7 @@ export default function Painel() {
     if (podeVerFicha(acesso)) atalhos.push({ href: "/encontristas", t: "Encontristas", d: "Números da edição, lista, ficha e importação da planilha." });
     if (podeVerSaude(acesso)) atalhos.push({ href: "/setores?aba=saude", t: "Saúde", d: "Quem precisa de atenção, quarto e contatos de emergência." });
     if (podeSecretaria(acesso)) atalhos.push({ href: "/setores?aba=secretaria", t: "Secretaria 1", d: "Crachás, quartos e material do setor." });
+    if (podeSecretaria(acesso)) atalhos.push({ href: "/setores?aba=checkin", t: "Check-in", d: "Marcar a chegada dos encontristas e dos servos." });
     if (podeVer(acesso, "estoque")) atalhos.push({ href: "/estoque", t: "Estoque da edição", d: "O que sai da lista mãe para esta edição e o balanço na volta." });
     if (podeVer(acesso, "decisoes")) atalhos.push({ href: "/decisoes", t: "Decisões", d: "Registro e lista de decisões." });
     if (podeVer(acesso, "financeiro")) atalhos.push({ href: "/financeiro", t: "Financeiro", d: "Entradas, saídas e comprovantes." });
