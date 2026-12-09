@@ -9,7 +9,9 @@ export type Cfg = {
   fonte: number;                       // escala dos textos (%)
   faixa: boolean; borda: boolean;
 };
-export type Etq = { nome: string };
+export type Etq = { nome: string; guia?: boolean; sub?: string; vazio?: boolean };
+/** Como separar os quartos: em sequência, com uma etiqueta-guia no começo de cada quarto, ou guia + cada quarto numa folha nova. */
+export type Separar = "junto" | "guia" | "folha";
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Prim =
   | { t: "ret"; x: number; y: number; w: number; h: number; cor: string }
@@ -71,6 +73,26 @@ export function nomeCurto(nome: string): string {
   const meio = partes.slice(1, -1).filter((p) => !PARTICULAS.has(p.toLowerCase())).map((p) => p[0].toLocaleUpperCase("pt-BR") + ".");
   return [partes[0], ...meio, partes[partes.length - 1]].join(" ");
 }
+/**
+ * Etiquetas agrupadas por quarto (na ordem dos quartos), cada quarto em ordem alfabética.
+ * `guia`: uma etiqueta de separação no começo de cada quarto ("QUARTO 5 · 11 etiquetas"); `folha`: além da guia, o quarto seguinte começa numa folha nova.
+ * `n` = etiquetas por folha e `inicio` = número da etiqueta por onde a 1ª folha começa (para contar as vagas até fechar a folha).
+ */
+export function montarPorQuarto(grupos: { quarto: string; nomes: string[] }[], modo: Separar, n: number, inicio = 1): Etq[] {
+  const out: Etq[] = [];
+  let pos = Math.max(0, Math.min(n - 1, inicio - 1));
+  for (const g of grupos) {
+    if (!g.nomes.length) continue;
+    if (modo !== "junto") {
+      const titulo = /^quarto/i.test(g.quarto.trim()) ? g.quarto.trim().toUpperCase() : "QUARTO " + g.quarto.trim().toUpperCase();
+      out.push({ nome: titulo, sub: `${g.nomes.length} ${g.nomes.length === 1 ? "etiqueta" : "etiquetas"}`, guia: true });
+      pos++;
+    }
+    g.nomes.slice().sort((a, b) => a.localeCompare(b, "pt-BR")).forEach((nome) => { out.push({ nome: nomeCurto(nome) }); pos++; });
+    if (modo === "folha") { while (pos % n !== 0) { out.push({ nome: "", vazio: true }); pos++; } }
+  }
+  return out;
+}
 /** Uma etiqueta por encontrista, em ordem alfabética, com o nome abreviado. */
 export const montar = (nomes: string[]): Etq[] => nomes.slice().sort((a, b) => a.localeCompare(b, "pt-BR")).map((nome) => ({ nome: nomeCurto(nome) }));
 
@@ -87,7 +109,17 @@ export function ajustar(texto: string, larguraMm: number, max: number, min: numb
 /** Desenho de uma etiqueta: só o nome, centralizado, em uma linha, no maior tamanho que couber (fonte pequena). */
 export function desenhar(r: Rect, e: Etq, c: Cfg, cor: string, medir: Medir): Prim[] {
   const p: Prim[] = [];
+  if (e.vazio) return p;
   const esc = c.fonte / 100;
+  if (e.guia) {
+    // etiqueta-guia: marca o começo do bloco de um quarto (cinza, número grande e a quantidade)
+    p.push({ t: "ret", x: r.x, y: r.y, w: r.w, h: r.h, cor: "#d9d9d9" });
+    const g = r.w - 2 * Math.min(2.5, r.w * 0.05);
+    const pt1 = ajustar(e.nome, g, Math.min(16, (r.h * 0.42) / MM_PT) * esc, 5, medir);
+    p.push({ t: "texto", x: r.x + r.w / 2, y: r.y + r.h * 0.45, pt: pt1, negrito: true, cor: "#111111", texto: e.nome, centro: true });
+    if (e.sub) p.push({ t: "texto", x: r.x + r.w / 2, y: r.y + r.h * 0.8, pt: Math.max(5, 8 * esc), negrito: false, cor: "#333333", texto: e.sub, centro: true });
+    return p;
+  }
   const faixa = c.faixa ? Math.min(3.2, r.w * 0.06) : 0;
   const pad = Math.min(2.5, r.w * 0.05);
   const larg = r.w - faixa - 2 * pad, cx = r.x + faixa + pad + larg / 2;

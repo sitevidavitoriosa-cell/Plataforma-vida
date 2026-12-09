@@ -5,13 +5,14 @@ import { supabase } from "@/lib/supabase";
 import { msgErro } from "@/lib/dados";
 import { temaDe } from "@/lib/cores";
 import { baixarBlob, nomeArq } from "@/lib/estoquePdf";
-import { CFG_PADRAO, MARCAS, MODELOS, PAPEL, conferir, desenhar, medirTela, montar, pdfEtiquetas, porPagina, posicoes, ptParaMm, type Cfg } from "@/lib/etiquetas";
+import { CFG_PADRAO, MARCAS, MODELOS, PAPEL, conferir, desenhar, medirTela, montarPorQuarto, pdfEtiquetas, porPagina, posicoes, ptParaMm, type Cfg, type Separar } from "@/lib/etiquetas";
 import { useAviso, useEdicao } from "@/components/provedores";
 import { Botao, Campo, Carregando, Cartao, Chip, Vazio, cx } from "@/components/ui";
 
 type Quarto = { id: string; nome: string; sexo: string; capacidade: number };
 type Nome = { id: string; nome: string; categoria: string | null };
 const SEM = "__sem";
+const CHAVE_SEP = "vv-etiquetas-separar";
 const CHAVE = "vv-etiquetas-cfg";
 
 /** Etiquetas de cama: uma por encontrista, só com o nome, em folha adesiva com medidas ajustáveis. */
@@ -25,6 +26,7 @@ export function EtiquetasCama() {
   const [cfg, setCfg] = useState<Cfg>(CFG_PADRAO);
   const [modelo, setModelo] = useState("pimaco-a4256");
   const [inicio, setInicio] = useState(1);
+  const [separar, setSepararEstado] = useState<Separar>("guia");
   const [pg, setPg] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [ativo, setAtivo] = useState<keyof Cfg | null>(null);
@@ -32,6 +34,8 @@ export function EtiquetasCama() {
   const svgRef = useRef<SVGSVGElement>(null);
   const [gerando, setGerando] = useState(false);
 
+  useEffect(() => { try { const x = localStorage.getItem(CHAVE_SEP); if (x === "junto" || x === "guia" || x === "folha") setSepararEstado(x); } catch {} }, []);
+  const setSeparar = (x: Separar) => { setSepararEstado(x); setPg(0); try { localStorage.setItem(CHAVE_SEP, x); } catch {} };
   useEffect(() => { try { const s = localStorage.getItem(CHAVE); if (s) { const o = JSON.parse(s) as { cfg?: Cfg; modelo?: string }; if (o.cfg) setCfg({ ...CFG_PADRAO, ...o.cfg }); if (o.modelo) setModelo(o.modelo === "l7160" || o.modelo === "l7163" || o.modelo === "l7651" ? "avery-" + o.modelo : o.modelo); } } catch {} }, []);
   const modeloAtual = MODELOS.find((x) => x.id === modelo);
   const marcaAtual = modeloAtual?.marca ?? "";
@@ -62,11 +66,13 @@ export function EtiquetasCama() {
   }, [ed, aviso]);
 
   const cor = temaDe(ed).marca;
-  const sel = useMemo(() => (quartos ?? []).filter((q) => !escolhidos || escolhidos.has(q.id)), [quartos, escolhidos]);
+  const sel = useMemo(() => (quartos ?? []).filter((q) => !escolhidos || escolhidos.has(q.id)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { numeric: true })), [quartos, escolhidos]);
   const incluiSem = !!escolhidos?.has(SEM) || escolhidos === null;
-  const etqs = useMemo(() => montar([...sel.flatMap((q) => donos.get(q.id) ?? []), ...(incluiSem ? semQuarto : [])]), [sel, donos, incluiSem, semQuarto]);
   const n = porPagina(cfg);
   const ini = Math.max(1, Math.min(n, Math.floor(inicio) || 1));
+  // quartos em ordem (1, 2, … 10), cada um em ordem alfabética; quem não tem quarto vem por último
+  const etqs = useMemo(() => montarPorQuarto([...sel.map((q) => ({ quarto: q.nome, nomes: donos.get(q.id) ?? [] })), ...(incluiSem ? [{ quarto: "Sem quarto", nomes: semQuarto }] : [])], separar, n, ini), [sel, donos, incluiSem, semQuarto, separar, n, ini]);
+  const totalNomes = etqs.filter((e) => !e.guia && !e.vazio).length;
   const paginas = Math.max(1, Math.ceil((etqs.length + ini - 1) / n));
   const erro = conferir(cfg);
   const medir = useMemo(() => medirTela(), []);
@@ -107,7 +113,7 @@ export function EtiquetasCama() {
 
   async function gerar(teste: boolean) {
     if (erro) { aviso(erro); return; }
-    if (!teste && etqs.length === 0) { aviso("Escolha ao menos um quarto."); return; }
+    if (!teste && totalNomes === 0) { aviso("Escolha ao menos um quarto."); return; }
     setGerando(true);
     try { baixarBlob(await pdfEtiquetas(cfg, etqs, cor, ini, teste), `${teste ? "Teste_alinhamento_etiquetas" : "Etiquetas_cama_" + nomeArq(ed!.nome)}.pdf`); aviso(teste ? "PDF de teste gerado. Imprima em papel comum e coloque sobre a folha de etiquetas contra a luz." : "PDF das etiquetas gerado."); }
     catch { aviso("Não consegui gerar o PDF agora."); }
@@ -122,11 +128,19 @@ export function EtiquetasCama() {
       <p className="m-0 text-sm text-suave">Uma etiqueta para cada encontrista, só com o nome abreviado (primeiro nome, iniciais no meio e o último sobrenome inteiro, tudo em uma linha). Escolha os quartos que quer imprimir, o modelo da sua folha adesiva ou ajuste as medidas à mão — cada marca usa uma medida diferente, então confira na embalagem.</p>
 
       <Cartao className="flex flex-col gap-3 p-4">
-        <b>{etqs.length} {etqs.length === 1 ? "etiqueta" : "etiquetas"}</b>
+        <b>{totalNomes} {totalNomes === 1 ? "etiqueta" : "etiquetas"} de encontristas{etqs.length !== totalNomes ? ` · ${paginas} ${paginas === 1 ? "folha" : "folhas"}` : ""}</b>
         <div className="flex flex-wrap gap-2">
           {quartos.map((q) => <Chip key={q.id} ativo={!escolhidos || escolhidos.has(q.id)} onClick={() => alternar(q.id)}>{q.nome} · {(donos.get(q.id) ?? []).length}</Chip>)}
           {semQuarto.length > 0 && <Chip ativo={incluiSem} onClick={() => alternar(SEM)}>Sem quarto · {semQuarto.length}</Chip>}
         </div>
+        <label className="flex flex-col gap-1.5 text-sm"><span className="text-xs font-bold text-suave">Separação por quarto</span>
+          <select value={separar} onChange={(e) => setSeparar(e.target.value as Separar)} className="min-h-10 rounded-xl border border-borda bg-white px-2 text-sm outline-none focus:border-marca">
+            <option value="guia">Etiqueta-guia no começo de cada quarto (nº e quantidade)</option>
+            <option value="folha">Guia + cada quarto começa numa folha nova (gasta mais folhas)</option>
+            <option value="junto">Tudo em sequência, sem separação</option>
+          </select>
+        </label>
+        <p className="m-0 text-xs text-suave">As etiquetas saem na ordem dos quartos (1, 2, 3…) e, dentro de cada quarto, em ordem alfabética. A etiqueta-guia cinza é só para separar o bloco: não cola em cama.</p>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-[#16294d]" checked={cfg.faixa} onChange={(e) => muda({ ...cfg, faixa: e.target.checked }, modelo)} />Faixa na lateral, na cor da edição</label>
         </div>

@@ -9,7 +9,7 @@ import { useAviso, useEdicao } from "@/components/provedores";
 import { Estoque } from "@/components/estoque";
 import { EtiquetasCama } from "@/components/etiquetasCama";
 import { LinkQuartosBotao } from "@/components/linkQuartos";
-import { acharPessoa, baixarModeloQuarto, lerNomesQuarto } from "@/lib/quartosPlanilha";
+import { acharPessoa, baixarModeloQuarto, lerNomesQuarto, lerQuartosEmBloco, type QuartoPlanilha } from "@/lib/quartosPlanilha";
 import { Botao, Campo, Carregando, Cartao, Chip, Janela, Selo, Seletor, Vazio } from "@/components/ui";
 
 type Nome = { id: string; cod: string; nome: string; categoria: string | null; sexo: string | null };
@@ -396,6 +396,7 @@ function Quartos() {
   const [ocup, setOcup] = useState<Ocup[]>([]);
   const [anjosLig, setAnjosLig] = useState<AnjoLig[]>([]);
   const [novo, setNovo] = useState(false);
+  const [importando, setImportando] = useState(false);
   const [aberto, setAberto] = useState<Quarto | null>(null);
 
   const carregar = useCallback(async () => {
@@ -442,6 +443,7 @@ function Quartos() {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         {ed.status !== "fechada" && <Botao onClick={() => setNovo(true)} className="!min-h-11">Novo quarto</Botao>}
+        {ed.status !== "fechada" && <Botao v="sec" onClick={() => setImportando(true)} className="!min-h-11">Importar quartos (planilha)</Botao>}
         <LinkQuartosBotao edicaoId={ed.id} edicaoNome={ed.nome} />
         <Botao v="sec" onClick={pdf} className="!min-h-11" disabled={!quartos.length}>Gerar lista (PDF)</Botao>
       </div>
@@ -458,6 +460,7 @@ function Quartos() {
           </button>
         );
       })}
+      {importando && <ImportarQuartos edicaoId={ed.id} candidatos={semQuarto} existentes={quartos} onFechar={() => setImportando(false)} onFeito={() => { setImportando(false); carregar(); }} />}
       {novo && <FormQuarto edicaoId={ed.id} servos={servos} anjosUsados={anjosUsados} enc={enc} candidatos={semQuarto} onFechar={() => setNovo(false)} onSalvo={() => { setNovo(false); carregar(); }} />}
       {aberto && <QuartoJanela q={aberto} servos={servos} anjosUsados={anjosUsados} anjosAtuais={anjosLig.filter((a) => a.quarto_id === aberto.id).map((a) => a.encontrista_id)} ocupantes={doQuarto(aberto.id)} candidatos={[...semQuarto].sort((a, b) => Number((b.sexo ?? "").toLowerCase().startsWith(aberto.sexo[0].toLowerCase())) - Number((a.sexo ?? "").toLowerCase().startsWith(aberto.sexo[0].toLowerCase())))}
         lotado={doQuarto(aberto.id).length >= aberto.capacidade} onFechar={() => setAberto(null)} onMudou={carregar} />}
@@ -494,6 +497,75 @@ function AnjosCampo({ valores, onChange, servos: todos, usadosFora, sexo }: { va
         </div>
       ))}
     </div>
+  );
+}
+
+/** Importa vários quartos de uma vez (planilha em blocos: "QUARTO FEMININO - Nº 05", nomes, e a linha da equipe/anjo, que é ignorada). */
+function ImportarQuartos({ edicaoId, candidatos, existentes, onFechar, onFeito }: { edicaoId: string; candidatos: Nome[]; existentes: Quarto[]; onFechar: () => void; onFeito: () => void }) {
+  const aviso = useAviso();
+  const [lidos, setLidos] = useState<QuartoPlanilha[] | null>(null);
+  const [erro, setErro] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  const previa = useMemo(() => {
+    if (!lidos) return null;
+    const usados = new Set<string>();
+    return lidos.map((q) => {
+      const ja = existentes.some((x) => x.nome.trim() === q.nome && x.sexo === q.sexo);
+      const ok: Nome[] = []; const falta: string[] = [];
+      for (const nome of q.nomes) {
+        const p = acharPessoa(nome, candidatos.filter((c) => ehSexo(c, q.sexo) && !usados.has(c.id)));
+        if (p) { ok.push(p); usados.add(p.id); } else falta.push(nome);
+      }
+      return { q, ja, ok, falta };
+    });
+  }, [lidos, candidatos, existentes]);
+
+  async function escolher(f: File | undefined) {
+    if (!f) return;
+    setErro(""); setLidos(null);
+    try {
+      const l = await lerQuartosEmBloco(f);
+      if (!l.length) { setErro("Não achei quartos nessa planilha. Cada bloco precisa de um título como “QUARTO FEMININO - Nº 05”."); return; }
+      setLidos(l);
+    } catch (e) { setErro("Não consegui ler o arquivo: " + (e instanceof Error ? e.message : "erro")); }
+  }
+  async function salvar() {
+    if (!previa) return;
+    const novos = previa.filter((x) => !x.ja);
+    if (!novos.length) { aviso("Todos esses quartos já existem."); return; }
+    setSalvando(true);
+    try {
+      const ins = await supabase.from("quartos").insert(novos.map(({ q, ok }) => ({ edicao_id: edicaoId, nome: q.nome, sexo: q.sexo, capacidade: Math.min(60, Math.max(1, q.vagas, ok.length)) }))).select("id,nome,sexo");
+      if (ins.error) throw ins.error;
+      const id = new Map((ins.data as { id: string; nome: string; sexo: string }[]).map((r) => [r.sexo + r.nome, r.id]));
+      const oc = novos.flatMap(({ q, ok }) => ok.map((n) => ({ encontrista_id: n.id, quarto_id: id.get(q.sexo + q.nome)! })));
+      if (oc.length) { const r = await supabase.from("quarto_ocupantes").insert(oc); if (r.error) throw r.error; }
+      aviso(`${novos.length} quartos criados, ${oc.length} encontristas colocados.`);
+      onFeito();
+    } catch (e) { aviso(msgErro(e as { message: string })); }
+    setSalvando(false);
+  }
+  const total = previa?.filter((x) => !x.ja).reduce((s, x) => s + x.ok.length, 0) ?? 0;
+  return (
+    <Janela titulo="Importar quartos da planilha" onFechar={onFechar}>
+      <div className="flex flex-col gap-3">
+        <p className="m-0 text-sm text-suave">Envie a planilha da distribuição (vários quartos, um bloco para cada). Os encontristas são achados pelo nome. A linha da equipe/anjo de cada quarto é ignorada, porque os servos não entram nos quartos aqui. Quartos que já existem não são mexidos.</p>
+        <input type="file" accept=".xlsx,.xls,.csv" aria-label="Planilha dos quartos" onChange={(e) => escolher(e.target.files?.[0])} className="min-h-12 rounded-2xl border border-borda bg-white p-3 text-sm" />
+        {erro && <p role="alert" className="m-0 text-sm font-bold text-alerta">{erro}</p>}
+        {previa && (
+          <div className="flex max-h-[45dvh] flex-col gap-2 overflow-y-auto">
+            {previa.map(({ q, ja, ok, falta }) => (
+              <Cartao key={q.sexo + q.nome} className="p-3 text-sm">
+                <div className="flex items-center justify-between gap-2"><b>Quarto {q.nome} · {q.sexo}</b>{ja ? <Selo tom="aviso">já existe</Selo> : <Selo tom={falta.length ? "aviso" : "ok"}>{ok.length} de {q.nomes.length} achados</Selo>}</div>
+                {!ja && falta.length > 0 && <p className="m-0 mt-1 text-alerta">Não achei: {falta.join("; ")}</p>}
+              </Cartao>
+            ))}
+          </div>
+        )}
+        <Botao bloco onClick={salvar} disabled={!previa || salvando || !previa.some((x) => !x.ja)}>{salvando ? "Criando…" : previa ? `Criar ${previa.filter((x) => !x.ja).length} quartos (${total} encontristas)` : "Criar quartos"}</Botao>
+      </div>
+    </Janela>
   );
 }
 
