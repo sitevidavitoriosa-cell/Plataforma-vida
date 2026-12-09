@@ -5,11 +5,11 @@ import { msgErro } from "@/lib/dados";
 import { norm } from "@/lib/tipos";
 import { tipoInscricao } from "@/lib/importar";
 import { useAuth, useAviso, useEdicao } from "@/components/provedores";
-import { Botao, Carregando, Cartao, Chip, Selo, Vazio } from "@/components/ui";
+import { Botao, Carregando, Cartao, Chip, Vazio } from "@/components/ui";
+import { IconeWhats, linkWhats, telDe } from "@/components/contato";
 
-type Item = { id: string; nome: string; categoria: string | null; sexo: string | null; quarto: string | null; chegou_em: string | null; por: string | null };
+type Item = { id: string; nome: string; categoria: string | null; sexo: string | null; quarto: string | null; fone: string | null; chegou_em: string | null; por: string | null };
 type Info = { ativo: boolean; itens: Item[] };
-const hora = (t: string) => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 /** Check-in da chegada: liga/desliga por edição; um toque marca "chegou" (com hora e quem marcou). */
 export function Checkin() {
@@ -21,6 +21,7 @@ export function Checkin() {
   const [tipo, setTipo] = useState<"Encontrista" | "Equipe">("Encontrista");
   const [filtro, setFiltro] = useState<"faltam" | "chegaram" | "todos">("faltam");
   const [ocupado, setOcupado] = useState("");
+  const [aberto, setAberto] = useState<string | null>(null);
   const gerencia = acesso?.perfil === "admin" || acesso?.perfil === "admin_edicao";
 
   const carregar = useCallback(async () => {
@@ -73,18 +74,39 @@ export function Checkin() {
             <Chip ativo={filtro === "todos"} onClick={() => setFiltro("todos")}>Todos</Chip>
           </div>
           {vis.length === 0 && <Vazio>Ninguém nesta lista.</Vazio>}
-          {vis.map((i) => (
-            <Cartao key={i.id} className="flex items-center justify-between gap-3 p-3">
-              <div className="min-w-0">
-                <b className="block leading-tight">{i.nome}</b>
-                <span className="text-sm text-suave">{i.quarto ? `Quarto ${i.quarto}` : "sem quarto"}</span>
-                {i.chegou_em && <div className="mt-1"><Selo tom="ok">Chegou às {hora(i.chegou_em)}{i.por ? ` · ${i.por}` : ""}</Selo></div>}
-              </div>
-              {info.ativo && (i.chegou_em
-                ? <Botao v="sec" disabled={ocupado === i.id} onClick={() => marcar(i, false)} className="!min-h-11 shrink-0">Desfazer</Botao>
-                : <Botao disabled={ocupado === i.id} onClick={() => marcar(i, true)} className="!min-h-11 shrink-0">Chegou</Botao>)}
-            </Cartao>
-          ))}
+          <div className="flex flex-col gap-1.5">
+            {vis.map((i) => {
+              const tel = i.fone ? telDe(i.fone) : null, zap = i.fone ? linkWhats(i.fone) : null;
+              const abre = aberto === i.id;
+              return (
+                <div key={i.id} className={`rounded-2xl border bg-white ${i.chegou_em ? "border-[#9bd5ab]" : "border-borda"}`}>
+                  <div className="flex items-center gap-2 px-3 py-2">
+                    <button type="button" aria-expanded={abre} onClick={() => setAberto(abre ? null : i.id)} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                      <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${i.chegou_em ? "bg-[#2f9e44]" : "bg-[#c9ccd1]"}`} />
+                      <span className="min-w-0 flex-1"><b className="block truncate text-[15px] leading-tight">{i.nome}</b><span className="text-xs text-suave">{i.quarto ? `Quarto ${i.quarto}` : "sem quarto"}{i.chegou_em ? " · chegou" : ""}</span></span>
+                      <span aria-hidden className={`shrink-0 text-suave transition-transform ${abre ? "rotate-180" : ""}`}>▾</span>
+                    </button>
+                    {info.ativo && (i.chegou_em
+                      ? <button type="button" disabled={ocupado === i.id} onClick={() => marcar(i, false)} className="min-h-10 shrink-0 rounded-xl border border-borda bg-white px-3 text-sm font-bold">Desfazer</button>
+                      : <button type="button" disabled={ocupado === i.id} onClick={() => marcar(i, true)} className="min-h-10 shrink-0 rounded-xl bg-marca px-4 text-sm font-extrabold text-white">Chegou</button>)}
+                  </div>
+                  {abre && (
+                    <div className="flex items-center justify-between gap-3 border-t border-borda px-3 py-2">
+                      {i.fone ? (
+                        <>
+                          <span className="min-w-0 flex-1 text-[15px] font-bold">{i.fone}</span>
+                          <div className="flex shrink-0 gap-2">
+                            {tel && <a href={`tel:${tel}`} aria-label={`Ligar para ${i.nome}`} className="grid h-11 w-11 place-items-center rounded-full bg-marca text-white"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1Z" /></svg></a>}
+                            {zap && <a href={zap} target="_blank" rel="noopener noreferrer" aria-label={`Chamar ${i.nome} no WhatsApp`} className="grid h-11 w-11 place-items-center rounded-full bg-[#25D366] text-white"><IconeWhats /></a>}
+                          </div>
+                        </>
+                      ) : <span className="text-sm text-suave">Sem telefone na inscrição.</span>}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </>
       )}
     </div>

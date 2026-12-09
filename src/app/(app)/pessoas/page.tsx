@@ -1,4 +1,5 @@
 "use client";
+import { IconeWhats, linkWhats } from "@/components/contato";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { msgErro, useLista } from "@/lib/dados";
@@ -19,7 +20,7 @@ export default function Pessoas() {
   const [edit, setEdit] = useState<Pessoa | "nova" | null>(null);
   const [eq, setEq] = useState<Equipe | "nova" | null>(null);
   useEffect(() => { const q = new URLSearchParams(window.location.search); if (q.get("aba") === "equipes") { setAba("equipes"); if (q.get("nova")) setEq("nova"); } }, []);
-  const [convite, setConvite] = useState<{ nome: string; email: string; codigo: string } | null>(null);
+  const [convite, setConvite] = useState<{ nome: string; email: string; codigo: string; telefone?: string | null } | null>(null);
 
   const setores = useMemo(() => Array.from(new Set([...(itens.dados ?? []).map((i) => i.setor), ...(equipes.dados ?? []).flatMap((e) => e.setores)])).sort((a, b) => a.localeCompare(b)), [itens.dados, equipes.dados]);
 
@@ -30,7 +31,7 @@ export default function Pessoas() {
   async function novoCodigo(p: Pessoa) {
     const { data, error } = await supabase.rpc("novo_codigo", { p_pessoa: p.id });
     if (error) { aviso(msgErro(error)); return; }
-    pessoas.recarregar(); setConvite({ nome: p.nome, email: p.email, codigo: data as string });
+    pessoas.recarregar(); setConvite({ nome: p.nome, email: p.email, codigo: data as string, telefone: p.telefone });
   }
 
   return (
@@ -58,7 +59,7 @@ export default function Pessoas() {
               </div>
               <div className="flex flex-wrap gap-2 pt-1">
                 <Botao v="sec" className="!min-h-10 !px-3 !text-sm" onClick={() => setEdit(p)}><Icone n="lapis" tam={15} />Editar</Botao>
-                <Botao v="sec" className="!min-h-10 !px-3 !text-sm" onClick={() => novoCodigo(p)}><Icone n="chave" tam={15} />{p.user_id ? "Nova senha (código)" : "Ver/gerar código"}</Botao>
+                <Botao v="sec" className="!min-h-10 !px-3 !text-sm" onClick={() => novoCodigo(p)}><Icone n="chave" tam={15} />{p.user_id ? "Nova senha (código)" : "Reenviar convite (novo código)"}</Botao>
               </div>
             </Cartao>
           ))}
@@ -87,7 +88,7 @@ export default function Pessoas() {
   );
 }
 
-function Convite({ c, onFechar }: { c: { nome: string; email: string; codigo: string }; onFechar: () => void }) {
+function Convite({ c, onFechar }: { c: { nome: string; email: string; codigo: string; telefone?: string | null }; onFechar: () => void }) {
   const aviso = useAviso();
   const url = typeof window !== "undefined" ? window.location.origin + "/ativar" : "";
   const texto = `Olá, ${c.nome.split(" ")[0]}! Seu acesso à plataforma do Vida Vitoriosa está liberado.\n\n1. Abra: ${url}\n2. Digite seu e-mail: ${c.email}\n3. Informe o código: ${c.codigo}\n4. Crie sua senha.\n\nO código vale por 14 dias.`;
@@ -97,13 +98,14 @@ function Convite({ c, onFechar }: { c: { nome: string; email: string; codigo: st
       <div className="flex flex-col gap-3">
         <div className="rounded-2xl bg-marca-clara p-4 text-center"><div className="text-xs font-extrabold uppercase text-marca-esc">Código de {c.nome.split(" ")[0]}</div><div className="font-mono text-3xl font-extrabold tracking-widest">{c.codigo}</div></div>
         <pre className="m-0 whitespace-pre-wrap rounded-2xl border border-borda bg-white p-3 font-sans text-sm">{texto}</pre>
-        <Botao onClick={copiar} bloco><Icone n="copiar" tam={18} />Copiar mensagem</Botao>
+        {c.telefone && linkWhats(c.telefone) && <a href={`${linkWhats(c.telefone)}?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener noreferrer" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-4 font-extrabold text-white"><IconeWhats tam={20} />Enviar pelo WhatsApp</a>}
+        <Botao onClick={copiar} bloco v={c.telefone && linkWhats(c.telefone) ? "sec" : undefined}><Icone n="copiar" tam={18} />Copiar mensagem</Botao>
       </div>
     </Janela>
   );
 }
 
-function FormPessoa({ p, equipes, onFechar, onSalvo }: { p: Pessoa | null; equipes: Equipe[]; onFechar: () => void; onSalvo: (c?: { nome: string; email: string; codigo: string }) => void }) {
+function FormPessoa({ p, equipes, onFechar, onSalvo }: { p: Pessoa | null; equipes: Equipe[]; onFechar: () => void; onSalvo: (c?: { nome: string; email: string; codigo: string; telefone?: string | null }) => void }) {
   const aviso = useAviso();
   const [f, setF] = useState({ nome: p?.nome ?? "", email: p?.email ?? "", perfil: (p?.perfil ?? "servo") as Perfil, ativo: p?.ativo ?? true, telefone: p?.telefone ?? "" });
   const [perm, setPerm] = useState<Permissoes>(() => { if (!p || p.perfil === "servo") return { ver: p?.permissoes?.ver ?? [], editar: p?.permissoes?.editar ?? [] }; const b = baseDoPerfil(p.perfil as Perfil); return p?.permissoes ? { ver: p.permissoes.ver.filter((x) => b.ver.includes(x)), editar: p.permissoes.editar.filter((x) => b.editar.includes(x)) } : b; });
@@ -134,7 +136,7 @@ function FormPessoa({ p, equipes, onFechar, onSalvo }: { p: Pessoa | null; equip
     if (edTirar.length) await supabase.from("pessoa_edicoes").delete().eq("pessoa_id", id).in("edicao_id", edTirar);
     if (edPor.length) await supabase.from("pessoa_edicoes").insert(edPor.map((edicao_id) => ({ pessoa_id: id, edicao_id })));
     aviso(p ? "Pessoa atualizada." : "Pessoa convidada.");
-    onSalvo(!p && codigo ? { nome: f.nome.trim(), email, codigo } : undefined);
+    onSalvo(!p && codigo ? { nome: f.nome.trim(), email, codigo, telefone: f.telefone.trim() || null } : undefined);
   }
 
   async function remover() {
