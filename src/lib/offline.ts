@@ -17,7 +17,7 @@ export function ler<T>(chave: string): Guardado<T> | null {
 export function apagar(chave: string) { try { localStorage.removeItem(chave); } catch {} }
 /** Ao sair da conta: apaga tudo que foi guardado para uso offline. */
 export function apagarTudoOffline() {
-  try { Object.keys(localStorage).filter((k) => k.startsWith("vv-saude-") || k.startsWith("vv-q-") || k === "vv-off-acesso" || k === "vv-off-eds").forEach((k) => localStorage.removeItem(k)); } catch {}
+  try { Object.keys(localStorage).filter((k) => k.startsWith("vv-saude-") || k.startsWith("vv-q-") || k.startsWith("vv-s-") || k === "vv-off-acesso" || k === "vv-off-eds").forEach((k) => localStorage.removeItem(k)); } catch {}
 }
 export const quandoTxt = (t: number) => new Date(t).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 export const semRede = (msg?: string) => (typeof navigator !== "undefined" && !navigator.onLine) || /failed to fetch|networkerror|load failed|network request failed/i.test(msg ?? "");

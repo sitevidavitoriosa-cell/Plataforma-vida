@@ -10,7 +10,7 @@ type Reg = { id: number; quando: string; quem: string; tabela: string; acao: str
 const TABELAS: Record<string, string> = {
   pessoas: "Pessoas", pessoa_edicoes: "Acesso a edições", equipes: "Equipes", equipe_membros: "Membros de equipe", edicoes: "Edições", lancamentos: "Financeiro",
   quartos: "Quartos", itens: "Estoque (itens)", org_areas: "Organizacional (áreas)", org_arquivos: "Organizacional (arquivos)", decisoes_cfg: "Decisões (botões)", decisoes: "Decisões",
-  registro_links: "Link de decisões", quartos_link_edicao: "Link dos quartos", encontristas: "Encontristas", encontrista_saude: "Saúde", encontrista_espiritual: "Perfil espiritual",
+  registro_links: "Link de decisões", quartos_link_edicao: "Link dos quartos", saude_link_edicao: "Link da saúde", encontristas: "Encontristas", encontrista_saude: "Saúde", encontrista_espiritual: "Perfil espiritual",
 };
 const ACOES: Record<string, string> = { INSERT: "criou", UPDATE: "alterou", DELETE: "apagou", LIMPEZA_LGPD: "apagou dados sensíveis" };
 

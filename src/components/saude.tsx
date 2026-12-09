@@ -7,7 +7,7 @@ import { norm } from "@/lib/tipos";
 import { ContatoLinha } from "@/components/contato";
 import { useAuth, useAviso, useEdicao } from "@/components/provedores";
 import { apagar, guardar, ler, quandoTxt, semRede } from "@/lib/offline";
-import { LinkQuartosBotao } from "@/components/linkQuartos";
+import { LinkSaudeBotao } from "@/components/linkSaude";
 import { excelSaude, pdfSaude, tagsDe, TAGS, type LinhaSaude } from "@/lib/saudePdf";
 import { Botao, Carregando, Cartao, Chip, Icone, Janela, Selo, Vazio } from "@/components/ui";
 
@@ -67,7 +67,7 @@ export function Saude() {
       <div className="flex flex-wrap items-center gap-2">
         <Botao onClick={() => exportar("pdf")} disabled={!!gerando} className="!min-h-11">{gerando === "pdf" ? "Gerando…" : "Imprimir (PDF)"}</Botao>
         <Botao v="sec" onClick={() => exportar("xlsx")} disabled={!!gerando} className="!min-h-11">{gerando === "xlsx" ? "Gerando…" : "Planilha (Excel)"}</Botao>
-        <LinkQuartosBotao edicaoId={ed.id} edicaoNome={ed.nome} />
+        <LinkSaudeBotao edicaoId={ed.id} edicaoNome={ed.nome} />
       </div>
       {copiaDe && <div role="status" className="rounded-2xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm font-bold text-amber-900">Sem internet: mostrando a cópia guardada em {quandoTxt(copiaDe)}. Pode estar desatualizada.</div>}
       <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={guardaOff} onChange={alternarOff} className="h-5 w-5" /> Guardar esta lista neste aparelho para usar sem internet (apaga sozinha em 5 dias ou ao sair da conta)</label>
