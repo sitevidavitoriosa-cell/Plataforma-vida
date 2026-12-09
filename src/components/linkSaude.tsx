@@ -10,7 +10,7 @@ export function LinkSaudeBotao({ edicaoId, edicaoNome, className }: { edicaoId: 
   const [aberto, setAberto] = useState(false);
   return (
     <>
-      <Botao v="sec" onClick={() => setAberto(true)} className={className ?? "!min-h-11"}>Link da saúde</Botao>
+      <Botao v="sec" onClick={() => setAberto(true)} className={className ?? "!min-h-11"}>Compartilhar link</Botao>
       {aberto && <JanelaLink edicaoId={edicaoId} edicaoNome={edicaoNome} onFechar={() => setAberto(false)} />}
     </>
   );
@@ -44,12 +44,12 @@ function JanelaLink({ edicaoId, edicaoNome, onFechar }: { edicaoId: string; edic
     if (error) aviso(msgErro(error)); else setToken(data as string);
   }
   return (
-    <Janela titulo="Link da saúde" onFechar={onFechar}>
+    <Janela titulo="Compartilhar link" onFechar={onFechar}>
       <div className="flex flex-col gap-3">
         <p className="m-0 text-sm text-suave">Link de {edicaoNome} que abre SOMENTE a lista de saúde (nome, idade, quarto, necessidade e contato de emergência). Não mostra perfil espiritual, ficha nem os quartos. Tem dados de saúde: envie só a quem precisa.</p>
         {token === undefined ? <p className="m-0 text-suave">Carregando…</p> : token ? (
           <>
-            <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link da saúde" className="min-h-11 rounded-xl border border-borda px-3 text-sm" />
+            <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="Link" className="min-h-11 rounded-xl border border-borda px-3 text-sm" />
             <div className="flex flex-wrap gap-2">
               <Botao onClick={copiar} className="!min-h-11">Copiar</Botao>
               <a className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-borda bg-white px-5 text-[15px] font-extrabold text-marca" target="_blank" rel="noopener noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Saúde de ${edicaoNome} (reservado, não repasse): ${url}`)}`}>WhatsApp</a>
@@ -61,7 +61,7 @@ function JanelaLink({ edicaoId, edicaoNome, onFechar }: { edicaoId: string; edic
             </div>
             {confirma && <p className="m-0 text-sm text-suave">{confirma === "novo" ? "O link atual deixa de funcionar para quem já recebeu." : "Ninguém mais consegue abrir até você ligar de novo."}</p>}
           </>
-        ) : <Botao onClick={ligar}>Ativar link da saúde</Botao>}
+        ) : <Botao onClick={ligar}>Ativar link</Botao>}
       </div>
     </Janela>
   );
