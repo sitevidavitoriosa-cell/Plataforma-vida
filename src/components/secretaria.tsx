@@ -98,6 +98,9 @@ function Crachas() {
   const [gerando, setGerando] = useState(false);
   const [subindo, setSubindo] = useState(false);
   const [prop, setProp] = useState(1.4);
+  const [c9, setC9State] = useState(true); // porta-crachá ACP C-9 (70 × 100 mm)
+  useEffect(() => { try { if (localStorage.getItem("vv-cracha-c9") === "0") setC9State(false); } catch {} }, []);
+  const setC9 = (v: boolean) => { setC9State(v); try { localStorage.setItem("vv-cracha-c9", v ? "1" : "0"); } catch {} };
   const arq = useRef<HTMLInputElement>(null);
   const arqFoto = useRef<HTMLInputElement>(null);
   const arqLote = useRef<HTMLInputElement>(null);
@@ -210,13 +213,15 @@ function Crachas() {
       const cols = cfg.por_pagina <= 2 ? 1 : cfg.por_pagina === 9 ? 3 : 2;
       const linhas = Math.ceil(cfg.por_pagina / cols);
       const m = 8, cw = (210 - 2 * m) / cols, ch = (297 - 2 * m) / linhas;
-      const esc = Math.min(cw / dim.width, ch / dim.height), w = dim.width * esc, h = dim.height * esc;
+      // porta-crachá ACP C-9 (70 × 100 mm, deitado): o crachá sai com 94 mm de largura, com folga para entrar no plástico
+      const esc = c9 ? Math.min(94 / dim.width, 66 / dim.height, cw / dim.width, ch / dim.height) : Math.min(cw / dim.width, ch / dim.height), w = dim.width * esc, h = dim.height * esc;
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(cfg.cor_texto.slice(i, i + 2), 16));
       lista.forEach((n, i) => {
         const pos = i % cfg.por_pagina;
         if (i > 0 && pos === 0) pdf.addPage();
         const x = m + (pos % cols) * cw + (cw - w) / 2, y = m + Math.floor(pos / cols) * ch + (ch - h) / 2;
         pdf.addImage(dataUrl, "PNG", x, y, w, h);
+        if (c9) { pdf.setDrawColor(190, 190, 190); pdf.setLineWidth(0.1); pdf.rect(x, y, w, h); } // linha fina para recortar
         const im = imgs.get(n.id);
         if (im) {
           const bw = (cfg.fw / 100) * w, bh = (cfg.fh / 100) * h;
@@ -320,6 +325,7 @@ function Crachas() {
               <Seletor rotulo="Formato" value={cfg.redonda ? "r" : "q"} onChange={(e) => salvarCfg({ ...cfgBase, redonda: e.target.value === "r" })}><option value="r">Redonda</option><option value="q">Retangular</option></Seletor>
             </>
           )}
+          <Seletor rotulo="Tamanho no papel" value={c9 ? "c9" : "auto"} onChange={(e) => setC9(e.target.value === "c9")}><option value="c9">Porta-crachá ACP C-9 (70 × 100 mm)</option><option value="auto">Preencher o espaço</option></Seletor>
           <Seletor rotulo="Por página" value={String(cfg.por_pagina)} onChange={(e) => salvarCfg({ ...cfgBase, por_pagina: Number(e.target.value) })}>{[1, 2, 4, 6, 8, 9].map((n) => <option key={n}>{n}</option>)}</Seletor>
         </div>
       </details>
@@ -341,6 +347,7 @@ function Crachas() {
         </details>
       )}
 
+      {c9 && <p className="m-0 text-xs text-suave">Tamanho para o porta-crachá ACP C-9 (70 × 100 mm): crachá de ~94 × 64 mm, com linha fina para recortar. Use “Por página: 8”. Imprima em A4 a 100% (tamanho real, sem “ajustar à página”) e, para o papel de 180 g, escolha “papel grosso/fotográfico” na impressora.</p>}
       <Botao onClick={gerar} disabled={!temModelo || gerando || lista.length === 0} bloco>{gerando ? "Gerando…" : `Gerar PDF (${lista.length} crachás de ${rotuloTipo})`}</Botao>
       {tipo === "servo" && comFoto < lista.length && lista.length > 0 && <p className="m-0 text-xs text-suave">{lista.length - comFoto} servo(s) sem foto sairão só com o nome.</p>}
     </Cartao>
