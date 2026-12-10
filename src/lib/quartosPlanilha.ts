@@ -33,7 +33,7 @@ export function acharPessoa<T extends { nome: string }>(nome: string, pessoas: T
   return parecidos.length === 1 ? parecidos[0] : null;
 }
 
-export type QuartoPlanilha = { nome: string; sexo: "Feminino" | "Masculino"; vagas: number; nomes: string[] };
+export type QuartoPlanilha = { nome: string; sexo: "Feminino" | "Masculino"; vagas: number; nomes: string[]; nums: number[] };
 
 /**
  * Lê a planilha com vários quartos em blocos (um título "QUARTO FEMININO - Nº 05", depois Nº / Nome / Sexo / Idade / Quarto,
@@ -48,7 +48,7 @@ export function quartosDeLinhas(rows: unknown[][]): QuartoPlanilha[] {
     const texto = norm(cel.join(" "));
     const t = /quarto\s+(feminino|masculino)\D*?(\d+)/.exec(texto);
     if (t && !/^\d+$/.test(cel[0] ?? "")) {
-      atual = { nome: String(parseInt(t[2], 10)), sexo: t[1] === "feminino" ? "Feminino" : "Masculino", vagas: 0, nomes: [] };
+      atual = { nome: String(parseInt(t[2], 10)), sexo: t[1] === "feminino" ? "Feminino" : "Masculino", vagas: 0, nomes: [], nums: [] };
       out.push(atual);
       continue;
     }
@@ -59,7 +59,7 @@ export function quartosDeLinhas(rows: unknown[][]): QuartoPlanilha[] {
     if (cel.some((c) => /^(equipe|anjo)$/.test(norm(c)))) continue; // linha do servo/anjo
     atual.vagas++;
     const nome = (cel[colNome] ?? "").replace(/\s+/g, " ").trim();
-    if (nome) atual.nomes.push(nome);
+    if (nome) { atual.nomes.push(nome); atual.nums.push(parseInt(cel[0], 10)); }
   }
   const unico = new Map<string, QuartoPlanilha>();
   out.forEach((q) => unico.set(q.sexo + q.nome, q));

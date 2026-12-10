@@ -74,7 +74,7 @@ export function nomeCurto(nome: string): string {
   return [partes[0], ...meio, partes[partes.length - 1]].join(" ");
 }
 /**
- * Etiquetas agrupadas por quarto (na ordem dos quartos), cada quarto em ordem alfabética.
+ * Etiquetas agrupadas por quarto (na ordem dos quartos), cada quarto na ordem recebida (a ordem das camas da planilha).
  * `guia`: uma etiqueta de separação no começo de cada quarto ("QUARTO 5 · 11 etiquetas"); `folha`: além da guia, o quarto seguinte começa numa folha nova.
  * `n` = etiquetas por folha e `inicio` = número da etiqueta por onde a 1ª folha começa (para contar as vagas até fechar a folha).
  */
@@ -88,7 +88,7 @@ export function montarPorQuarto(grupos: { quarto: string; nomes: string[] }[], m
       out.push({ nome: titulo, sub: `${g.nomes.length} ${g.nomes.length === 1 ? "etiqueta" : "etiquetas"}`, guia: true });
       pos++;
     }
-    g.nomes.slice().sort((a, b) => a.localeCompare(b, "pt-BR")).forEach((nome) => { out.push({ nome: nomeCurto(nome) }); pos++; });
+    g.nomes.forEach((nome) => { out.push({ nome: nomeCurto(nome) }); pos++; });
     if (modo === "folha") { while (pos % n !== 0) { out.push({ nome: "", vazio: true }); pos++; } }
   }
   return out;

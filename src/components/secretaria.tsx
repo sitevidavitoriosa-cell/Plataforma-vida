@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { msgErro } from "@/lib/dados";
 import { norm } from "@/lib/tipos";
+import { carregarAjustes, salvarAjuste } from "@/lib/nomesAjustados";
 import { TIPOS } from "@/lib/cores";
 import { useAviso, useEdicao } from "@/components/provedores";
 import { Estoque } from "@/components/estoque";
@@ -12,7 +13,7 @@ import { LinkQuartosBotao } from "@/components/linkQuartos";
 import { acharPessoa, baixarModeloQuarto, lerNomesQuarto, lerQuartosEmBloco, type QuartoPlanilha } from "@/lib/quartosPlanilha";
 import { Botao, Campo, Carregando, Cartao, Chip, Janela, Selo, Seletor, Vazio } from "@/components/ui";
 
-type Nome = { id: string; cod: string; nome: string; categoria: string | null; sexo: string | null };
+type Nome = { id: string; cod: string; nome: string; categoria: string | null; sexo: string | null; original?: string };
 type Quarto = { id: string; edicao_id: string; nome: string; sexo: "Feminino" | "Masculino"; capacidade: number };
 type AnjoLig = { quarto_id: string; encontrista_id: string };
 type Ocup = { encontrista_id: string; quarto_id: string };
@@ -49,7 +50,8 @@ function useNomes() {
     if (!ed) return;
     const { data, error } = await supabase.rpc("nomes_edicao", { p_edicao: ed.id });
     if (error) { aviso(msgErro(error)); setNomes([]); return; }
-    setNomes((data as Nome[]) ?? []);
+    const aj = await carregarAjustes(ed.id);
+    setNomes(((data as Nome[]) ?? []).map((n) => ({ ...n, original: n.nome, nome: aj.get(n.id) ?? n.nome })));
   }, [ed, aviso]);
   useEffect(() => { setNomes(null); carregar(); }, [carregar]);
   return { nomes, recarregar: carregar };
@@ -86,7 +88,7 @@ async function reduzir(f: File): Promise<Blob> {
 function Crachas() {
   const { ed } = useEdicao();
   const aviso = useAviso();
-  const { nomes } = useNomes();
+  const { nomes, recarregar } = useNomes();
   const [modelos, setModelos] = useState<Record<string, string>>({}); // "chave|tipo" -> arquivo
   const [cfgs, setCfgs] = useState<Record<string, Cfg>>({ encontrista: CFG0, servo: CFG0 });
   const [fotos, setFotos] = useState<Record<string, string>>({}); // encontrista_id -> arquivo
@@ -258,6 +260,8 @@ function Crachas() {
   if (!nomes) return <Carregando />;
 
   return (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(260px,340px)_minmax(0,1fr)]">
+    <ListaNomes lista={lista} rotulo={rotuloTipo} onSalvo={recarregar} />
     <Cartao className="flex flex-col gap-3 p-4">
       <input ref={arq} type="file" accept="image/png" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) subirModelo(f); e.target.value = ""; }} />
       <input ref={arqFoto} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) fotoUma(f); e.target.value = ""; }} />
@@ -339,6 +343,49 @@ function Crachas() {
 
       <Botao onClick={gerar} disabled={!temModelo || gerando || lista.length === 0} bloco>{gerando ? "Gerando…" : `Gerar PDF (${lista.length} crachás de ${rotuloTipo})`}</Botao>
       {tipo === "servo" && comFoto < lista.length && lista.length > 0 && <p className="m-0 text-xs text-suave">{lista.length - comFoto} servo(s) sem foto sairão só com o nome.</p>}
+    </Cartao>
+    </div>
+  );
+}
+
+/** Lista de nomes para corrigir: escreva e aperte Enter (ou saia do campo). Vale no crachá, na etiqueta de cama e nas demais listas. */
+function ListaNomes({ lista, rotulo, onSalvo }: { lista: Nome[]; rotulo: string; onSalvo: () => void }) {
+  const aviso = useAviso();
+  const [busca, setBusca] = useState("");
+  const [rascunho, setRascunho] = useState<Record<string, string>>({});
+  const [salvando, setSalvando] = useState("");
+  const filtrada = useMemo(() => { const b = norm(busca); return b ? lista.filter((n) => norm(n.nome).includes(b) || norm(n.original ?? "").includes(b)) : lista; }, [lista, busca]);
+  async function salvar(n: Nome) {
+    const novo = (rascunho[n.id] ?? n.nome).replace(/\s+/g, " ").trim();
+    setRascunho((r) => { const { [n.id]: _, ...resto } = r; return resto; });
+    if (novo === n.nome) return;
+    setSalvando(n.id);
+    const e = await salvarAjuste(n.id, novo === (n.original ?? "") ? "" : novo);
+    setSalvando("");
+    if (e) { aviso("Não consegui salvar o nome: " + e); return; }
+    aviso(novo === (n.original ?? "") ? "Nome voltou ao original." : "Nome salvo."); onSalvo();
+  }
+  return (
+    <Cartao className="flex flex-col gap-2 p-3 lg:sticky lg:top-3 lg:max-h-[88dvh]">
+      <b className="text-sm">Nomes dos {rotulo} ({lista.length})</b>
+      <p className="m-0 text-xs text-suave">Escreva o nome como deve sair e aperte <b>Enter</b>. A mudança vale no crachá, na etiqueta de cama e nas outras listas. Apagar tudo volta ao nome do cadastro.</p>
+      <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome" className="min-h-10 rounded-xl border border-borda bg-white px-3 text-sm outline-none focus:border-marca" />
+      <div className="flex max-h-[60dvh] flex-col gap-1 overflow-y-auto lg:max-h-none lg:flex-1">
+        {filtrada.map((n) => {
+          const editado = !!n.original && n.original !== n.nome;
+          return (
+            <label key={n.id} className="flex flex-col gap-0.5">
+              <input value={rascunho[n.id] ?? n.nome} disabled={salvando === n.id}
+                onChange={(e) => setRascunho((r) => ({ ...r, [n.id]: e.target.value }))}
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.target as HTMLInputElement).blur(); } if (e.key === "Escape") { setRascunho((r) => { const { [n.id]: _, ...resto } = r; return resto; }); (e.target as HTMLInputElement).blur(); } }}
+                onBlur={() => { if (rascunho[n.id] !== undefined) salvar(n); }}
+                className={"min-h-9 rounded-lg border bg-white px-2 text-sm outline-none focus:border-marca " + (editado ? "border-marca font-bold" : "border-borda")} />
+              {editado && <span className="px-1 text-[10px] text-suave">cadastro: {n.original}</span>}
+            </label>
+          );
+        })}
+        {filtrada.length === 0 && <Vazio>Ninguém com esse nome.</Vazio>}
+      </div>
     </Cartao>
   );
 }
@@ -512,11 +559,11 @@ function ImportarQuartos({ edicaoId, candidatos, existentes, onFechar, onFeito }
     const usados = new Set<string>();
     return lidos.map((q) => {
       const ja = existentes.some((x) => x.nome.trim() === q.nome && x.sexo === q.sexo);
-      const ok: Nome[] = []; const falta: string[] = [];
-      for (const nome of q.nomes) {
+      const ok: (Nome & { ordem: number })[] = []; const falta: string[] = [];
+      q.nomes.forEach((nome, i) => {
         const p = acharPessoa(nome, candidatos.filter((c) => ehSexo(c, q.sexo) && !usados.has(c.id)));
-        if (p) { ok.push(p); usados.add(p.id); } else falta.push(nome);
-      }
+        if (p) { ok.push({ ...p, ordem: q.nums[i] }); usados.add(p.id); } else falta.push(nome);
+      });
       return { q, ja, ok, falta };
     });
   }, [lidos, candidatos, existentes]);
@@ -539,7 +586,7 @@ function ImportarQuartos({ edicaoId, candidatos, existentes, onFechar, onFeito }
       const ins = await supabase.from("quartos").insert(novos.map(({ q, ok }) => ({ edicao_id: edicaoId, nome: q.nome, sexo: q.sexo, capacidade: Math.min(60, Math.max(1, q.vagas, ok.length)) }))).select("id,nome,sexo");
       if (ins.error) throw ins.error;
       const id = new Map((ins.data as { id: string; nome: string; sexo: string }[]).map((r) => [r.sexo + r.nome, r.id]));
-      const oc = novos.flatMap(({ q, ok }) => ok.map((n) => ({ encontrista_id: n.id, quarto_id: id.get(q.sexo + q.nome)! })));
+      const oc = novos.flatMap(({ q, ok }) => ok.map((n) => ({ encontrista_id: n.id, quarto_id: id.get(q.sexo + q.nome)!, ordem: n.ordem })));
       if (oc.length) { const r = await supabase.from("quarto_ocupantes").insert(oc); if (r.error) throw r.error; }
       aviso(`${novos.length} quartos criados, ${oc.length} encontristas colocados.`);
       onFeito();

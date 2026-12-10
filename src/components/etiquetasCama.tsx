@@ -3,6 +3,7 @@ import { tipoInscricao } from "@/lib/importar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { msgErro } from "@/lib/dados";
+import { carregarAjustes } from "@/lib/nomesAjustados";
 import { temaDe } from "@/lib/cores";
 import { baixarBlob, nomeArq } from "@/lib/estoquePdf";
 import { CFG_PADRAO, MARCAS, MODELOS, PAPEL, conferir, desenhar, medirTela, montarPorQuarto, pdfEtiquetas, porPagina, posicoes, ptParaMm, type Cfg, type Separar } from "@/lib/etiquetas";
@@ -52,13 +53,16 @@ export function EtiquetasCama() {
       const ids = lista.map((x) => x.id);
       const m = new Map<string, string[]>();
       if (ids.length) {
-        const [oc, nm] = await Promise.all([supabase.from("quarto_ocupantes").select("encontrista_id,quarto_id").in("quarto_id", ids), supabase.rpc("nomes_edicao", { p_edicao: ed.id })]);
+        const [oc, nm] = await Promise.all([supabase.from("quarto_ocupantes").select("encontrista_id,quarto_id,ordem").in("quarto_id", ids), supabase.rpc("nomes_edicao", { p_edicao: ed.id })]);
+        const aj = await carregarAjustes(ed.id);
         const todos = ((nm.data as Nome[]) ?? []).filter((n) => tipoInscricao(n.categoria) === "Encontrista");
-        const nomes = new Map(todos.map((n) => [n.id, n.nome]));
+        const nomes = new Map(todos.map((n) => [n.id, aj.get(n.id) ?? n.nome]));
         const alocados = new Set(((oc.data as { encontrista_id: string }[]) ?? []).map((o) => o.encontrista_id));
-        if (vivo) setSemQuarto(todos.filter((n) => !alocados.has(n.id)).map((n) => n.nome));
-        ((oc.data as { encontrista_id: string; quarto_id: string }[]) ?? []).forEach((o) => { const n = nomes.get(o.encontrista_id); if (n) m.set(o.quarto_id, [...(m.get(o.quarto_id) ?? []), n]); });
-        m.forEach((v, k) => m.set(k, v.sort((a, b) => a.localeCompare(b, "pt-BR"))));
+        if (vivo) setSemQuarto(todos.filter((n) => !alocados.has(n.id)).map((n) => aj.get(n.id) ?? n.nome));
+        // cada quarto na ordem das camas da planilha (nº 1, 2, 3…); quem não tem número vem depois, em ordem alfabética
+        const porQuarto = new Map<string, { n: string; ordem: number | null }[]>();
+        ((oc.data as { encontrista_id: string; quarto_id: string; ordem: number | null }[]) ?? []).forEach((o) => { const n = nomes.get(o.encontrista_id); if (n) porQuarto.set(o.quarto_id, [...(porQuarto.get(o.quarto_id) ?? []), { n, ordem: o.ordem }]); });
+        porQuarto.forEach((v, k) => m.set(k, v.sort((a, b) => (a.ordem ?? 1e9) - (b.ordem ?? 1e9) || a.n.localeCompare(b.n, "pt-BR")).map((x) => x.n)));
       }
       if (vivo) { setDonos(m); setQuartos(lista); setEscolhidos(null); }
     })();
@@ -70,7 +74,7 @@ export function EtiquetasCama() {
   const incluiSem = !!escolhidos?.has(SEM) || escolhidos === null;
   const n = porPagina(cfg);
   const ini = Math.max(1, Math.min(n, Math.floor(inicio) || 1));
-  // quartos em ordem (1, 2, … 10), cada um em ordem alfabética; quem não tem quarto vem por último
+  // quartos em ordem (1, 2, … 10), cada um na ordem das camas; quem não tem quarto vem por último
   const etqs = useMemo(() => montarPorQuarto([...sel.map((q) => ({ quarto: q.nome, nomes: donos.get(q.id) ?? [] })), ...(incluiSem ? [{ quarto: "Sem quarto", nomes: semQuarto }] : [])], separar, n, ini), [sel, donos, incluiSem, semQuarto, separar, n, ini]);
   const totalNomes = etqs.filter((e) => !e.guia && !e.vazio).length;
   const paginas = Math.max(1, Math.ceil((etqs.length + ini - 1) / n));
@@ -140,7 +144,7 @@ export function EtiquetasCama() {
             <option value="junto">Tudo em sequência, sem separação</option>
           </select>
         </label>
-        <p className="m-0 text-xs text-suave">As etiquetas saem na ordem dos quartos (1, 2, 3…) e, dentro de cada quarto, em ordem alfabética. A etiqueta-guia cinza é só para separar o bloco: não cola em cama.</p>
+        <p className="m-0 text-xs text-suave">As etiquetas saem na ordem dos quartos (1, 2, 3…) e, dentro de cada quarto, na ordem das camas da planilha (cama 1, 2, 3…). Para corrigir um nome, use a lista na aba Crachás. A etiqueta-guia cinza é só para separar o bloco: não cola em cama.</p>
         <div className="flex flex-wrap gap-4 text-sm">
           <label className="flex items-center gap-2"><input type="checkbox" className="h-5 w-5 accent-[#16294d]" checked={cfg.faixa} onChange={(e) => muda({ ...cfg, faixa: e.target.checked }, modelo)} />Faixa na lateral, na cor da edição</label>
         </div>
