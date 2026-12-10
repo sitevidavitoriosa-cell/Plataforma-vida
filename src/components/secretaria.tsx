@@ -205,8 +205,8 @@ function Crachas() {
       const pdf = new jsPDF({ unit: "mm", format: "a4" });
       const cols = cfg.por_pagina <= 2 ? 1 : cfg.por_pagina === 9 ? 3 : 2;
       const linhas = Math.ceil(cfg.por_pagina / cols);
-      const m = 8, cw = (210 - 2 * m) / cols, ch = (297 - 2 * m) / linhas;
-      const esc = c9 ? Math.min(94 / dim.width, 66 / dim.height, cw / dim.width, ch / dim.height) : Math.min(cw / dim.width, ch / dim.height), w = dim.width * esc, h = dim.height * esc;
+      const m = c9 ? 5 : 8, cw = (210 - 2 * m) / cols, ch = (297 - 2 * m) / linhas;
+      const esc = c9 ? Math.min(98 / dim.width, 70 / dim.height, cw / dim.width, ch / dim.height) : Math.min(cw / dim.width, ch / dim.height), w = dim.width * esc, h = dim.height * esc;
       pdf.setDrawColor(60, 60, 60); pdf.setLineWidth(0.2); pdf.setTextColor(120, 120, 120); pdf.setFont("helvetica", "normal"); pdf.setFontSize(8);
       for (let pos = 0; pos < cfg.por_pagina; pos++) {
         const x = m + (pos % cols) * cw + (cw - w) / 2, y = m + Math.floor(pos / cols) * ch + (ch - h) / 2;
@@ -239,9 +239,9 @@ function Crachas() {
       const pdf = new jsPDF({ unit: "mm", format: "a4" });
       const cols = cfg.por_pagina <= 2 ? 1 : cfg.por_pagina === 9 ? 3 : 2;
       const linhas = Math.ceil(cfg.por_pagina / cols);
-      const m = 8, cw = (210 - 2 * m) / cols, ch = (297 - 2 * m) / linhas;
-      // porta-crachá ACP C-9 (70 × 100 mm, deitado): o crachá sai com 94 mm de largura, com folga para entrar no plástico
-      const esc = c9 ? Math.min(94 / dim.width, 66 / dim.height, cw / dim.width, ch / dim.height) : Math.min(cw / dim.width, ch / dim.height), w = dim.width * esc, h = dim.height * esc;
+      const m = c9 ? 5 : 8, cw = (210 - 2 * m) / cols, ch = (297 - 2 * m) / linhas;
+      // porta-crachá ACP C-9 (70 × 100 mm, deitado): o crachá sai com 98 mm de largura (máx. 70 mm de altura)
+      const esc = c9 ? Math.min(98 / dim.width, 70 / dim.height, cw / dim.width, ch / dim.height) : Math.min(cw / dim.width, ch / dim.height), w = dim.width * esc, h = dim.height * esc;
       const [r, g, b] = [1, 3, 5].map((i) => parseInt(cfg.cor_texto.slice(i, i + 2), 16));
       lista.forEach((n, i) => {
         const pos = i % cfg.por_pagina;
@@ -374,7 +374,7 @@ function Crachas() {
         </details>
       )}
 
-      {c9 && <p className="m-0 text-xs text-suave">Tamanho para o porta-crachá ACP C-9 (70 × 100 mm): crachá de ~94 × 64 mm, com linha fina para recortar. Use “Por página: 8”. Imprima em A4 a 100% (tamanho real, sem “ajustar à página”) e, para o papel de 180 g, escolha “papel grosso/fotográfico” na impressora.</p>}
+      {c9 && <p className="m-0 text-xs text-suave">Tamanho para o porta-crachá ACP C-9 (70 × 100 mm): crachá de 98 mm de largura (altura proporcional, até 70 mm), com linha fina para recortar. Use “Por página: 8”. Imprima em A4 a 100% (tamanho real, sem “ajustar à página”) e, para o papel de 180 g, escolha “papel grosso/fotográfico” na impressora.</p>}
       <div className="grid grid-cols-2 gap-2">
         <Botao v="sec" onClick={gabarito} disabled={!temModelo || gerando} className="!min-h-16">{gerando ? "Gerando…" : "Imprimir gabarito (sem crachás)"}</Botao>
         <Botao onClick={gerar} disabled={!temModelo || gerando || lista.length === 0} className="!min-h-16">{gerando ? "Gerando…" : `Gerar PDF (${lista.length} crachás de ${rotuloTipo})`}</Botao>
