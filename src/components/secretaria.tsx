@@ -733,10 +733,14 @@ function QuartoJanela({ q, servos, anjosUsados, anjosAtuais, ocupantes, candidat
     if (ids.length) { const r = await supabase.from("quarto_anjos").insert(ids.map((id) => ({ encontrista_id: id, quarto_id: q.id }))); if (r.error) { aviso(msgErro(r.error)); return; } }
     onMudou();
   }
-  async function add(n: Nome) { const { error } = await supabase.from("quarto_ocupantes").insert({ encontrista_id: n.id, quarto_id: q.id }); if (error) aviso(msgErro(error)); onMudou(); }
+  async function add(n: Nome) {
+    if (lotado) { const c = await supabase.from("quartos").update({ capacidade: q.capacidade + 1 }).eq("id", q.id); if (c.error) { aviso(msgErro(c.error)); return; } }
+    const { error } = await supabase.from("quarto_ocupantes").insert({ encontrista_id: n.id, quarto_id: q.id });
+    if (error) aviso(msgErro(error)); onMudou();
+  }
   async function tirar(n: Nome) { const { error } = await supabase.from("quarto_ocupantes").delete().eq("encontrista_id", n.id); if (error) aviso(msgErro(error)); onMudou(); }
   async function excluir() { const { error } = await supabase.from("quartos").delete().eq("id", q.id); if (error) { aviso(msgErro(error)); return; } onMudou(); onFechar(); }
-  const cand = candidatos.filter((n) => ehSexo(n, q.sexo) && (!busca || norm(n.nome).includes(norm(busca)))).slice(0, 40);
+  const cand = candidatos.filter((n) => ehSexo(n, q.sexo) && (!busca || norm(n.nome).includes(norm(busca)))).slice(0, 200);
   return (
     <Janela titulo={`${q.nome} · ${ocupantes.length}/${q.capacidade}`} onFechar={onFechar}>
       <div className="flex flex-col gap-3">
@@ -745,10 +749,12 @@ function QuartoJanela({ q, servos, anjosUsados, anjosAtuais, ocupantes, candidat
         {ocupantes.map((n) => (
           <div key={n.id} className="flex items-center justify-between rounded-2xl border border-borda px-3 py-2"><span>{n.nome}</span><button type="button" onClick={() => tirar(n)} className="min-h-10 px-2 text-sm font-bold text-alerta">Tirar</button></div>
         ))}
-        {!lotado && (
+        {(
           <>
-            <b className="text-sm">Adicionar quem está sem quarto</b>
+            <b className="text-sm">Adicionar quem está sem quarto ({q.sexo === "Feminino" ? "mulheres" : "homens"})</b>
+            {lotado && <p className="m-0 rounded-xl bg-[#fff7e0] p-2 text-xs text-[#7a5b00]">Este quarto está cheio. Se adicionar mais alguém, a vaga aumenta em 1.</p>}
             <input value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar nome" className="min-h-11 rounded-2xl border border-borda px-3 outline-none" />
+            {cand.length === 0 && <p className="m-0 text-sm text-suave">Ninguém sem quarto {busca ? "com esse nome" : "para este quarto"}.</p>}
             {cand.map((n) => <button key={n.id} type="button" onClick={() => add(n)} className="flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-borda bg-white px-3 text-left"><span className="truncate">{n.nome}</span><span className="shrink-0 text-xs text-suave">{n.sexo ?? ""}</span></button>)}
           </>
         )}
