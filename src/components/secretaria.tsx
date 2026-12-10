@@ -16,7 +16,7 @@ import { Botao, Campo, Carregando, Cartao, Chip, Janela, Selo, Seletor, Vazio } 
 type Nome = { id: string; cod: string; nome: string; categoria: string | null; sexo: string | null; original?: string };
 type Quarto = { id: string; edicao_id: string; nome: string; sexo: "Feminino" | "Masculino"; capacidade: number };
 type AnjoLig = { quarto_id: string; encontrista_id: string };
-type Ocup = { encontrista_id: string; quarto_id: string };
+type Ocup = { encontrista_id: string; quarto_id: string; ordem?: number | null };
 
 const slug = (t: string) => norm(t).replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
 const baixar = (blob: Blob, nome: string) => { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
@@ -504,7 +504,8 @@ function Quartos() {
   const anjosDe = (qid: string) => anjosLig.filter((a) => a.quarto_id === qid).map((a) => nomeServo(a.encontrista_id)).filter(Boolean);
   const alocados = new Set(ocup.map((o) => o.encontrista_id));
   const semQuarto = enc.filter((n) => !alocados.has(n.id));
-  const doQuarto = (id: string) => ocup.filter((o) => o.quarto_id === id).map((o) => mapa.get(o.encontrista_id)).filter(Boolean) as Nome[];
+  // na ordem das camas da planilha (nº 1, 2, 3…); sem número vem depois, em ordem alfabética
+  const doQuarto = (id: string) => ocup.filter((o) => o.quarto_id === id).sort((a, b) => (a.ordem ?? 1e9) - (b.ordem ?? 1e9) || (mapa.get(a.encontrista_id)?.nome ?? "").localeCompare(mapa.get(b.encontrista_id)?.nome ?? "", "pt-BR")).map((o) => mapa.get(o.encontrista_id)).filter(Boolean) as Nome[];
 
   async function pdf() {
     if (!ed || !quartos) return;
