@@ -32,6 +32,10 @@ export default function Encontristas() {
   const [rede, setRede] = useState("");
   const [ficha, setFicha] = useState<Enc | null>(null);
   const [importando, setImportando] = useState(false);
+  const [excluir, setExcluir] = useState<Enc | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
+  const aviso = useAviso();
+  const podeExcluir = podeEditarFicha(acesso) && ed?.status !== "fechada";
   const verSaude = podeVerFicha(acesso), verEsp = podeVerFicha(acesso);
 
   const edicaoId = ed?.id ?? "";
@@ -83,17 +87,36 @@ export default function Encontristas() {
         {vis.map((e) => {
           const s = um(e.encontrista_saude);
           return (
-            <button key={e.id} type="button" onClick={() => setFicha(e)} className="flex min-h-16 w-full items-center gap-3 border-b border-borda px-4 py-2.5 text-left last:border-b-0">
+            <div key={e.id} className="flex items-center border-b border-borda last:border-b-0">
+            <button type="button" onClick={() => setFicha(e)} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2.5 text-left">
               <div className="min-w-0 flex-1">
                 <b className="block truncate text-[15px]">{e.nome}</b>
                 <span className="text-xs text-suave">{[tipoInscricao(e.categoria), e.idade ? e.idade + " anos" : "", e.bairro].filter(Boolean).join(" · ")}</span>
               </div>
               {verSaude && s?.tem_necessidade && <Selo tom="alerta">Saúde</Selo>}
             </button>
+            {podeExcluir && <button type="button" aria-label={`Excluir ${e.nome}`} onClick={() => setExcluir(e)} className="grid h-11 w-11 shrink-0 place-items-center text-alerta"><Icone n="lixo" tam={20} /></button>}
+            </div>
           );
         })}
       </Cartao>
 
+      {excluir && (
+        <Janela titulo="Excluir pessoa" onFechar={() => setExcluir(null)}>
+          <div className="flex flex-col gap-3">
+            <p className="m-0 text-[15px]">Excluir <b>{excluir.nome}</b> para sempre? Some do cadastro, do quarto, das etiquetas, dos crachás e da saúde. <b>Não dá para desfazer.</b></p>
+            <p className="m-0 text-xs text-suave">Se você importar a planilha de novo, essa inscrição ({excluir.cod}) não volta.</p>
+            <Botao v="perigo" bloco disabled={excluindo} onClick={async () => {
+              setExcluindo(true);
+              const { error } = await supabase.rpc("excluir_encontrista", { p_id: excluir.id });
+              setExcluindo(false);
+              if (error) { aviso(msgErro(error)); return; }
+              aviso("Pessoa excluída."); setExcluir(null); setFicha(null); lista.recarregar();
+            }}>{excluindo ? "Excluindo…" : "Excluir para sempre"}</Botao>
+            <Botao v="sec" bloco onClick={() => setExcluir(null)}>Cancelar</Botao>
+          </div>
+        </Janela>
+      )}
       {ficha && <Ficha e={ficha} verSaude={verSaude} verEsp={verEsp} onFechar={() => setFicha(null)} onSalvo={lista.recarregar} />}
       {importando && edicaoId && <Importar edicaoId={edicaoId} edicaoNome={ed?.nome ?? ""} existentes={(lista.dados ?? []).filter((e) => e.edicao_id === edicaoId)} onFechar={() => setImportando(false)} onFeito={lista.recarregar} />}
     </div>

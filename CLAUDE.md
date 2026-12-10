@@ -48,6 +48,8 @@ O site antigo (arquivo único, Firebase) está em `legado/index.html` e serve s�
 - Não guardar CPF nem dados de pagamento da planilha.
 - **Só dois tipos de pessoa** (`tipoInscricao` em `src/lib/importar.ts`): **Equipe** (categoria que contém "equipe"/"servo", mesmo com espaço sobrando) e **Encontrista** (todo o resto, ex.: "Desconto Pipoca" é encontrista com cupom). A importação grava só esses dois valores em `encontristas.categoria`; o site também usa `tipoInscricao` ao filtrar. Municípios com erro de digitação (Ni, Nava Iguaçu…) são padronizados.
 
+- **Excluir pessoa** (migração 0048): lixeira em cada linha de Encontristas (só quem edita a ficha, edição aberta) chama `excluir_encontrista`: apaga de vez (saúde, quarto, check-in etc. por cascade) e anota o código em `encontristas_excluidos`; `importar_encontristas` pula esses códigos, então reimportar a planilha não traz a pessoa de volta.
+
 ## Relatório geral (`/relatorio`, cartão no Painel)
 - Materiais por setor, pessoas e decisões da edição escolhida; em "Todas as edições" vira o relatório anual (`src/components/relatorioAnual.tsx`, só admin; `/relatorio-anual` apenas redireciona). Saídas: imprimir/PDF, Excel (`xlsx`) e apresentação PowerPoint (`pptxgenjs`, tema da edição). Pessoas só para quem vê a ficha.
 - Estoque: importação do inventário (.xls/.xlsx) em `src/lib/inventario.ts`.
