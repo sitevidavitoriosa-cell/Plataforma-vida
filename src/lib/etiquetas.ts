@@ -26,26 +26,26 @@ export type Modelo = { id: string; marca: string; codigo: string; nome: string; 
 const G_A4_33: Partial<Cfg> = { colunas: 3, linhas: 11, larg: 63.5, alt: 25.4, topo: 8.8, esq: 9.75, espCol: 0, espLin: 0 };
 const NOTA_A4_33 = "Tamanho (25,4 × 63,5 mm) e 33 por folha vêm do fabricante; as margens são estimadas (centralizadas na folha A4). Imprima o teste de alinhamento e use o ajuste fino.";
 // 25,4 × 66,7 mm, Carta, 30 por folha (3 × 10): Pimaco 6180, Colacril CC080/CC180/CC280/8005, Maxprint 6180 (mesma grade da Avery 5160)
-const G_CARTA_30: Partial<Cfg> = { colunas: 3, linhas: 10, larg: 66.68, alt: 25.21, topo: 12.95, esq: 4.98, espCol: 3, espLin: 0 }; // medidas da folha do Vida: 216 × 278 mm, margens 12,95 (cima/baixo) e 4,98 (lados), 3 mm entre colunas, sem espaço entre linhas
-const NOTA_CARTA_30 = "Folha de 216 × 278 mm, 30 por folha (3 × 10), etiquetas de 66,7 × 25,2 mm. Margens: 12,95 mm em cima e embaixo, 4,98 mm nas laterais, 3 mm entre as colunas. Imprima em tamanho real (100%).";
+const G_CARTA_30: Partial<Cfg> = { colunas: 3, linhas: 10, larg: 67, alt: 25, topo: 12.95, esq: 4.98, espCol: 3, espLin: 0 }; // medidas da folha do Vida: 216 × 278 mm, margens 12,95 (cima/baixo) e 4,98 (lados), 3 mm entre colunas, sem espaço entre linhas
+const NOTA_CARTA_30 = "Folha de 216 × 278 mm, 30 por folha (3 × 10), etiquetas de 67 × 25 mm. Margens: 12,95 mm em cima e embaixo, 4,98 mm nas laterais, 3 mm entre as colunas. Imprima em tamanho real (100%).";
 export const MODELOS: Modelo[] = [
   { id: "pimaco-a4256", marca: "Pimaco", codigo: "A4256", nome: "Pimaco A4256 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
   { id: "pimaco-a4356", marca: "Pimaco", codigo: "A4356", nome: "Pimaco A4356 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
-  { id: "pimaco-6180", marca: "Pimaco", codigo: "6180", nome: "Pimaco 6180 · 66,7 × 25,2 mm · folha 216 × 278 mm · 30 por folha", papel: "carta", c: G_CARTA_30, nota: NOTA_CARTA_30 },
+  { id: "pimaco-6180", marca: "Pimaco", codigo: "6180", nome: "Pimaco 6180 · 67 × 25 mm · folha 216 × 278 mm · 30 por folha", papel: "carta", c: G_CARTA_30, nota: NOTA_CARTA_30 },
   { id: "colacril-ca4256", marca: "Colacril", codigo: "CA4256", nome: "Colacril CA4256 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
   { id: "colacril-ca4356", marca: "Colacril", codigo: "CA4356", nome: "Colacril CA4356 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
   { id: "colacril-ca4156", marca: "Colacril", codigo: "CA4156", nome: "Colacril CA4156 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
   { id: "colacril-8042", marca: "Colacril", codigo: "8042", nome: "Colacril 8042 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
-  { id: "colacril-cc180", marca: "Colacril", codigo: "CC180", nome: "Colacril CC080/CC180/CC280 · 66,7 × 25,2 mm · folha 216 × 278 mm · 30 por folha", papel: "carta", c: G_CARTA_30, nota: NOTA_CARTA_30 },
+  { id: "colacril-cc180", marca: "Colacril", codigo: "CC180", nome: "Colacril CC080/CC180/CC280 · 67 × 25 mm · folha 216 × 278 mm · 30 por folha", papel: "carta", c: G_CARTA_30, nota: NOTA_CARTA_30 },
   { id: "maxprint-a4356", marca: "Maxprint", codigo: "A4356", nome: "Maxprint A4356 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
-  { id: "maxprint-6180", marca: "Maxprint", codigo: "6180", nome: "Maxprint 6180 · 66,7 × 25,2 mm · folha 216 × 278 mm · 30 por folha", papel: "carta", c: G_CARTA_30, nota: NOTA_CARTA_30 },
+  { id: "maxprint-6180", marca: "Maxprint", codigo: "6180", nome: "Maxprint 6180 · 67 × 25 mm · folha 216 × 278 mm · 30 por folha", papel: "carta", c: G_CARTA_30, nota: NOTA_CARTA_30 },
   { id: "avery-l7160", marca: "Avery", codigo: "L7160", nome: "Avery L7160 · 63,5 × 38,1 mm · A4 · 21 por folha", papel: "a4", c: { colunas: 3, linhas: 7, larg: 63.5, alt: 38.1, topo: 15.1, esq: 7.2, espCol: 2.5, espLin: 0 } },
   { id: "avery-l7163", marca: "Avery", codigo: "L7163", nome: "Avery L7163 · 99,1 × 38,1 mm · A4 · 14 por folha", papel: "a4", c: { colunas: 2, linhas: 7, larg: 99.1, alt: 38.1, topo: 15.1, esq: 4.65, espCol: 2.5, espLin: 0 } },
   { id: "avery-l7651", marca: "Avery", codigo: "L7651", nome: "Avery L7651 · 38,1 × 21,2 mm · A4 · 65 por folha", papel: "a4", c: { colunas: 5, linhas: 13, larg: 38.1, alt: 21.2, topo: 10.7, esq: 4.75, espCol: 2.5, espLin: 0 } },
   { id: "comum", marca: "Folha comum", codigo: "", nome: "Folha comum A4 · 2 × 6, 100 × 45 mm (recortar)", papel: "a4", c: { colunas: 2, linhas: 6, larg: 100, alt: 45, topo: 13.5, esq: 5, espCol: 0, espLin: 0 } },
 ];
 export const MARCAS = Array.from(new Set(MODELOS.map((m) => m.marca)));
-export const CFG_PADRAO: Cfg = { papel: "carta", colunas: 3, linhas: 10, larg: 66.68, alt: 25.21, topo: 12.95, esq: 4.98, espCol: 3, espLin: 0, ajusteX: 0, ajusteY: 0, fonte: 100, faixa: false, borda: false };
+export const CFG_PADRAO: Cfg = { papel: "carta", colunas: 3, linhas: 10, larg: 67, alt: 25, topo: 12.95, esq: 4.98, espCol: 3, espLin: 0, ajusteX: 0, ajusteY: 0, fonte: 100, faixa: false, borda: false };
 
 export const porPagina = (c: Cfg) => Math.max(1, Math.floor(c.colunas) * Math.floor(c.linhas));
 /** Posição de cada etiqueta da folha (linha por linha, da esquerda para a direita). */
