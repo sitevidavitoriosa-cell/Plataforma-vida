@@ -69,9 +69,9 @@ const PARTICULAS = new Set(["de", "da", "do", "das", "dos", "e", "di", "du"]);
 /** Primeiro nome inteiro, nomes do meio só com a inicial e o último sobrenome inteiro. Ex.: "João Pedro da Silva Albuquerque" → "João P. S. Albuquerque". */
 export function nomeCurto(nome: string): string {
   const partes = nome.trim().replace(/\s+/g, " ").split(" ").filter(Boolean);
-  if (partes.length <= 2) return partes.join(" ");
+  if (partes.length <= 2) return partes.join(" ").toLocaleUpperCase("pt-BR");
   const meio = partes.slice(1, -1).filter((p) => !PARTICULAS.has(p.toLowerCase())).map((p) => p[0].toLocaleUpperCase("pt-BR") + ".");
-  return [partes[0], ...meio, partes[partes.length - 1]].join(" ");
+  return [partes[0], ...meio, partes[partes.length - 1]].join(" ").toLocaleUpperCase("pt-BR");
 }
 /**
  * Etiquetas agrupadas por quarto (na ordem dos quartos), cada quarto na ordem recebida (a ordem das camas da planilha).
