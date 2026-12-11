@@ -6,6 +6,9 @@ import { norm } from "@/lib/tipos";
 import { tipoInscricao } from "@/lib/importar";
 import { useAuth, useAviso, useEdicao } from "@/components/provedores";
 import { Botao, Carregando, Cartao, Chip, Vazio } from "@/components/ui";
+import { baixarBlob, nomeArq } from "@/lib/estoquePdf";
+import { pdfCheckin, excelCheckin } from "@/lib/checkinLista";
+import { carregarAjustes } from "@/lib/nomesAjustados";
 import { IconeWhats, linkWhats, telDe } from "@/components/contato";
 
 type Item = { id: string; nome: string; categoria: string | null; sexo: string | null; quarto: string | null; fone: string | null; chegou_em: string | null; por: string | null };
@@ -46,6 +49,19 @@ export function Checkin() {
     carregar();
   }
 
+  /** Lista de presença (nome, quarto e lacuna para assinar) de quem está na aba aberta (Encontristas ou Equipe), com todos, tenham chegado ou não. */
+  async function exportar(formato: "pdf" | "xlsx") {
+    if (!ed) return;
+    const aj = await carregarAjustes(ed.id);
+    const linhas = base.map((i) => ({ nome: aj.get(i.id) ?? i.nome, quarto: i.quarto }));
+    const rotulo = tipo === "Equipe" ? "Equipe" : "Encontristas";
+    try {
+      const arq = `Checkin_${rotulo}_${nomeArq(ed.nome)}`;
+      if (formato === "pdf") baixarBlob(await pdfCheckin(ed, rotulo, linhas), arq + ".pdf"); else baixarBlob(await excelCheckin(rotulo, linhas), arq + ".xlsx");
+      aviso(formato === "pdf" ? "PDF gerado." : "Planilha gerada.");
+    } catch { aviso("Não consegui gerar o arquivo agora."); }
+  }
+
   const base = useMemo(() => (info?.itens ?? []).filter((i) => tipoInscricao(i.categoria) === tipo), [info, tipo]);
   const vis = useMemo(() => base.filter((i) => (filtro === "todos" || (filtro === "chegaram" ? !!i.chegou_em : !i.chegou_em)) && (!q || norm(i.nome + " " + (i.quarto ?? "")).includes(norm(q)))), [base, filtro, q]);
 
@@ -57,7 +73,11 @@ export function Checkin() {
     <div className="flex flex-col gap-3">
       <Cartao className="flex flex-wrap items-center justify-between gap-3 p-4">
         <div><b className="block">Check-in de {ed.nome}</b><span className="text-sm text-suave">{info.ativo ? "Ligado: toque em “Chegou” quando a pessoa chegar." : "Desligado: ninguém consegue marcar chegada."}</span></div>
+        <div className="flex flex-wrap gap-2">
+          <Botao v="sec" onClick={() => exportar("pdf")} className="!min-h-11">Exportar lista (PDF)</Botao>
+          <Botao v="sec" onClick={() => exportar("xlsx")} className="!min-h-11">Excel</Botao>
         {gerencia && <Botao v={info.ativo ? "sec" : "primario"} onClick={() => alternar(!info.ativo)} className="!min-h-11">{info.ativo ? "Desligar check-in" : "Ligar check-in"}</Botao>}
+        </div>
       </Cartao>
       {!info.ativo && !gerencia && <Vazio>O check-in desta edição ainda não foi ligado. Peça à coordenação.</Vazio>}
       {(info.ativo || gerencia) && (
