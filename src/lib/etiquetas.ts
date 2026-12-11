@@ -28,7 +28,11 @@ const NOTA_A4_33 = "Tamanho (25,4 × 63,5 mm) e 33 por folha vêm do fabricante;
 // 25,4 × 66,7 mm, Carta, 30 por folha (3 × 10): Pimaco 6180, Colacril CC080/CC180/CC280/8005, Maxprint 6180 (mesma grade da Avery 5160)
 const G_CARTA_30: Partial<Cfg> = { colunas: 3, linhas: 10, larg: 66.7, alt: 25.4, topo: 12.7, esq: 4.8, espCol: 3.2, espLin: 0 };
 const NOTA_CARTA_30 = "Folha Carta, 25,4 × 66,7 mm, 30 por folha. Margens da grade padrão 6180/5160; confira com o teste de alinhamento.";
+// 6180 vendida em folha de tamanho A4 (210 × 297 mm), 25,4 × 66,7 mm, 30 por folha (3 × 10). Margens ESTIMADAS (grade centralizada, sem espaço entre colunas): conferir com o teste de alinhamento.
+const G_A4_30: Partial<Cfg> = { colunas: 3, linhas: 10, larg: 66.7, alt: 25.4, topo: 21.5, esq: 4.95, espCol: 0, espLin: 0 };
+const NOTA_A4_30 = "Folha de tamanho A4 com 30 etiquetas de 25,4 × 66,7 mm (3 × 10). As margens são estimadas: imprima o teste de alinhamento e ajuste topo, esquerda e espaço entre colunas conforme a sua folha.";
 export const MODELOS: Modelo[] = [
+  { id: "pimaco-6180-a4", marca: "Pimaco", codigo: "6180 (folha A4)", nome: "Pimaco 6180 · 25,4 × 66,7 mm · folha A4 · 30 por folha", papel: "a4", c: G_A4_30, nota: NOTA_A4_30 },
   { id: "pimaco-a4256", marca: "Pimaco", codigo: "A4256", nome: "Pimaco A4256 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
   { id: "pimaco-a4356", marca: "Pimaco", codigo: "A4356", nome: "Pimaco A4356 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
   { id: "pimaco-6180", marca: "Pimaco", codigo: "6180", nome: "Pimaco 6180 · 25,4 × 66,7 mm · Carta · 30 por folha", papel: "carta", c: G_CARTA_30, nota: NOTA_CARTA_30 },
