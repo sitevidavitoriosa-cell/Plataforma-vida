@@ -14,7 +14,7 @@ type Quarto = { id: string; nome: string; sexo: string; capacidade: number };
 type Nome = { id: string; nome: string; categoria: string | null };
 const SEM = "__sem";
 const CHAVE_SEP = "vv-etiquetas-separar";
-const CHAVE = "vv-etiquetas-cfg";
+const CHAVE = "vv-etiquetas-cfg2";
 
 /** Etiquetas de cama: uma por encontrista, só com o nome, em folha adesiva com medidas ajustáveis. */
 export function EtiquetasCama() {
@@ -25,7 +25,7 @@ export function EtiquetasCama() {
   const [semQuarto, setSemQuarto] = useState<string[]>([]);
   const [escolhidos, setEscolhidos] = useState<Set<string> | null>(null); // null = todos
   const [cfg, setCfg] = useState<Cfg>(CFG_PADRAO);
-  const [modelo, setModelo] = useState("pimaco-a4256");
+  const [modelo, setModelo] = useState("pimaco-6180");
   const [inicio, setInicio] = useState(1);
   const [separar, setSepararEstado] = useState<Separar>("guia");
   const [pg, setPg] = useState(0);
@@ -179,7 +179,7 @@ export function EtiquetasCama() {
         {erro && <p className="m-0 rounded-xl bg-alerta-clara px-3 py-2 text-xs font-bold text-[#8e2e18]">{erro}</p>}
 
             <p className="m-0 text-xs text-suave">Mexa nos controles ou <b>arraste as bolinhas coloridas direto na folha</b>. A parte que você está ajustando fica destacada em azul.</p>
-            <div className="flex gap-1.5 [&_button]:!min-h-9 [&_button]:!px-3 [&_button]:!text-sm"><Chip ativo={cfg.papel === "a4"} onClick={() => muda({ ...cfg, papel: "a4" })}>Folha A4</Chip><Chip ativo={cfg.papel === "carta"} onClick={() => muda({ ...cfg, papel: "carta" })}>Folha Carta</Chip></div>
+            <div className="flex gap-1.5 [&_button]:!min-h-9 [&_button]:!px-3 [&_button]:!text-sm"><Chip ativo={cfg.papel === "a4"} onClick={() => muda({ ...cfg, papel: "a4" })}>Folha A4</Chip><Chip ativo={cfg.papel === "carta"} onClick={() => muda({ ...cfg, papel: "carta" })}>Folha 216 × 278</Chip></div>
             <div className="grid grid-cols-2 gap-x-3 gap-y-2">
               <Medida k="colunas" rotulo="Colunas" min={1} max={10} passo={1} un="" v={cfg.colunas} onV={ajustaMargem} onAtivo={setAtivo} />
               <Medida k="linhas" rotulo="Linhas" min={1} max={30} passo={1} un="" v={cfg.linhas} onV={ajustaMargem} onAtivo={setAtivo} />
@@ -203,7 +203,7 @@ export function EtiquetasCama() {
             </details>
             <div className="flex flex-wrap items-end gap-3">
               <div className="w-36 [&_input]:!min-h-9 [&_input]:!rounded-xl [&_input]:!px-3 [&_input]:!text-sm"><Campo rotulo="Começar na etiqueta nº" type="number" min={1} max={n} value={ini} onChange={(e) => { setInicio(e.target.valueAsNumber || 1); setPg(0); }} /></div>
-              <Botao v="sec" className="!min-h-9 !px-3 !text-sm" onClick={() => muda({ ...CFG_PADRAO, papel: "a4" }, "pimaco-a4256")}>Voltar ao modelo padrão</Botao>
+              <Botao v="sec" className="!min-h-9 !px-3 !text-sm" onClick={() => muda({ ...CFG_PADRAO }, "pimaco-6180")}>Voltar ao modelo padrão</Botao>
             </div>
           </div>
 
