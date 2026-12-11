@@ -26,7 +26,7 @@ export type Modelo = { id: string; marca: string; codigo: string; nome: string; 
 const G_A4_33: Partial<Cfg> = { colunas: 3, linhas: 11, larg: 63.5, alt: 25.4, topo: 8.8, esq: 9.75, espCol: 0, espLin: 0 };
 const NOTA_A4_33 = "Tamanho (25,4 × 63,5 mm) e 33 por folha vêm do fabricante; as margens são estimadas (centralizadas na folha A4). Imprima o teste de alinhamento e use o ajuste fino.";
 // 25,4 × 66,7 mm, Carta, 30 por folha (3 × 10): Pimaco 6180, Colacril CC080/CC180/CC280/8005, Maxprint 6180 (mesma grade da Avery 5160)
-const G_CARTA_30: Partial<Cfg> = { colunas: 3, linhas: 10, larg: 66.7, alt: 25.4, topo: 12.7, esq: 4.8, espCol: 3.2, espLin: 0 };
+const G_CARTA_30: Partial<Cfg> = { colunas: 3, linhas: 10, larg: 66.7, alt: 25.4, topo: 12.7, esq: 4.88, espCol: 3.07, espLin: 0 }; // conferida no modelo do editor da Pimaco (PDF do 6180)
 const NOTA_CARTA_30 = "Folha Carta, 25,4 × 66,7 mm, 30 por folha. Margens da grade padrão 6180/5160; confira com o teste de alinhamento.";
 export const MODELOS: Modelo[] = [
   { id: "pimaco-a4256", marca: "Pimaco", codigo: "A4256", nome: "Pimaco A4256 · 25,4 × 63,5 mm · A4 · 33 por folha", papel: "a4", c: G_A4_33, nota: NOTA_A4_33 },
